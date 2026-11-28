@@ -9,14 +9,37 @@ use App\Models\Organization;
 class OrganizationController extends Controller
 {
     /**
-     * Display all organizations.
+     * Display all organizations with search and pagination.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $organizations = Organization::all();
+        $query = Organization::query();
+
+        // Search by organization name, address or phone.
+        if ($request->filled('search')) {
+            $searchTerms = preg_split(
+                '/\s+/',
+                trim($request->input('search')),
+                -1,
+                PREG_SPLIT_NO_EMPTY
+            );
+
+            foreach ($searchTerms as $term) {
+                $query->where(function ($q) use ($term) {
+                    $q->where('name', 'like', "%{$term}%")
+                        ->orWhere('address', 'like', "%{$term}%")
+                        ->orWhere('phone', 'like', "%{$term}%");
+                });
+            }
+        }
+
+        $organizations = $query
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('organizations.index', [
-            'organizations' => $organizations
+            'organizations' => $organizations,
         ]);
     }
 
@@ -52,7 +75,7 @@ class OrganizationController extends Controller
     public function show(Organization $organization)
     {
         return view('organizations.show', [
-            'organization' => $organization
+            'organization' => $organization,
         ]);
     }
 
@@ -62,7 +85,7 @@ class OrganizationController extends Controller
     public function edit(Organization $organization)
     {
         return view('organizations.edit', [
-            'organization' => $organization
+            'organization' => $organization,
         ]);
     }
 

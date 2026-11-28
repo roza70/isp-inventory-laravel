@@ -1,17 +1,64 @@
+
 @extends('layouts.app')
 
 @section('content')
 
-<h2>Product Details</h2>
+<div class="container-fluid px-0">
 
-<p><strong>Product ID:</strong> {{ $product->id }}</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Product Details</h2>
+            <p class="text-muted mb-0">View registered product information</p>
+        </div>
 
-<p><strong>Model Name:</strong> {{ $product->model_name }}</p>
+        <div class="d-flex gap-2 mt-3 mt-md-0">
+            <a href="{{ route('products.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
 
-<p><strong>Brand:</strong> {{ $product->brand }}</p>
+            <a href="{{ route('products.edit', $product->id) }}" class="btn btn-primary">
+                <i class="bi bi-pencil-square me-1"></i> Edit Product
+            </a>
+        </div>
+    </div>
 
-<p><strong>Type:</strong> {{ $product->type }}</p>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-semibold mb-0">
+                <i class="bi bi-box-seam me-2 text-primary"></i>
+                Product Information
+            </h5>
+        </div>
 
-<a href="{{ route('products.index') }}">Back to Products</a>
+        <div class="card-body p-4">
+
+            <div class="row g-4">
+
+                <div class="col-md-6">
+                    <label class="text-muted small mb-2">Product Model Name</label>
+                    <h5 class="fw-semibold">{{ $product->model_name }}</h5>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small mb-2">Brand</label>
+                    <h5 class="fw-semibold">{{ $product->brand }}</h5>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small mb-2">Product Type</label>
+                    <h5 class="fw-semibold">{{ $product->type }}</h5>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="text-muted small mb-2">Product ID</label>
+                    <h5 class="fw-semibold">#{{ $product->id }}</h5>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
 
 @endsection

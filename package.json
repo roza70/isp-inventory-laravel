@@ -20,5 +20,9 @@
     },
     "allowScripts": {
         "esbuild@0.28.2": true
+    },
+    "dependencies": {
+        "bootstrap": "^5.3.9",
+        "bootstrap-icons": "^1.13.2"
     }
 }

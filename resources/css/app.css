@@ -1,3 +1,370 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* WAREHOUSE DETAILS PAGE */
+
+.isp-warehouse-details-card {
+    border: 1px solid #e7edf5;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(23, 36, 58, 0.05);
+}
+
+.isp-warehouse-details-card .card-header,
+.isp-warehouse-details-card .card-footer {
+    border-color: #edf1f7;
+}
+
+.warehouse-details-icon {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eaf1ff;
+    color: #356ac3;
+    border-radius: 10px;
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+.warehouse-detail-item {
+    height: 100%;
+    padding: 17px;
+    background: #f8faff;
+    border: 1px solid #edf1f7;
+    border-radius: 10px;
+}
+
+.warehouse-detail-item label {
+    display: block;
+    color: #71809a;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.warehouse-detail-item label i {
+    color: #356ac3;
+}
+
+.warehouse-detail-item p {
+    color: #344766;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+.isp-warehouse-details-page .btn {
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* =========================================
+   ISP INVENTORY MANAGEMENT SYSTEM
+   GLOBAL DESIGN SYSTEM
+========================================= */
+
+:root {
+    --isp-navy: #172b4d;
+    --isp-navy-dark: #12223d;
+    --isp-blue: #356ac3;
+    --isp-blue-light: #eaf1ff;
+    --isp-bg: #f4f7fc;
+    --isp-white: #ffffff;
+    --isp-text: #344766;
+    --isp-muted: #71809a;
+    --isp-border: #e7edf5;
+    --isp-hover: #eaf2ff;
+    --isp-row: #f8faff;
+    --isp-radius: 12px;
+    --isp-shadow: 0 4px 15px rgba(23, 36, 58, 0.05);
+}
+
+/* GLOBAL */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--isp-bg);
+    color: var(--isp-text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+}
+
+a {
+    text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+.text-muted {
+    color: var(--isp-muted) !important;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    background: var(--isp-navy);
+    color: #fff;
+}
+
+.sidebar a,
+.sidebar .nav-link {
+    color: #d8e2f1;
+    border-radius: 8px;
+    transition: background-color .15s ease;
+}
+
+.sidebar a:hover,
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+
+/* TOPBAR */
+
+.topbar,
+.navbar {
+    background: var(--isp-white);
+    border-bottom: 1px solid var(--isp-border);
+}
+
+/* PAGE CONTENT */
+
+main,
+.content-wrapper {
+    min-width: 0;
+}
+
+.container-fluid {
+    padding-top: 20px;
+    padding-bottom: 24px;
+}
+
+/* HEADINGS */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    color: var(--isp-navy);
+}
+
+h2,
+h3 {
+    letter-spacing: -.3px;
+}
+
+/* CARDS */
+
+.card {
+    border: 1px solid var(--isp-border);
+    border-radius: var(--isp-radius);
+    box-shadow: var(--isp-shadow);
+}
+
+.card-header,
+.card-footer {
+    border-color: #edf1f7;
+}
+
+.card-header {
+    color: var(--isp-navy);
+}
+
+/* BUTTONS */
+
+.btn {
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.btn-primary {
+    background: var(--isp-blue);
+    border-color: var(--isp-blue);
+}
+
+.btn-primary:hover {
+    background: #2858a8;
+    border-color: #2858a8;
+}
+
+.btn-light {
+    color: var(--isp-text);
+    background: #fff;
+}
+
+.btn-outline-primary {
+    color: var(--isp-blue);
+    border-color: #cbd9ef;
+}
+
+/* TABLES */
+
+.table {
+    color: var(--isp-text);
+    vertical-align: middle;
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background: #eaf1ff;
+    color: #344766;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 13px 14px;
+    border-bottom: 1px solid #dce6f5;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    padding: 13px 14px;
+    border-color: #edf1f7;
+}
+
+.table tbody tr:nth-child(even) {
+    background: #f8faff;
+}
+
+.table tbody tr:hover {
+    background: #eaf2ff;
+}
+
+/* FORMS */
+
+.form-label {
+    color: var(--isp-text);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.form-control,
+.form-select {
+    border: 1px solid #dce4ef;
+    border-radius: 8px;
+    color: var(--isp-text);
+    font-size: 13px;
+    padding: 10px 12px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #8aafe8;
+    box-shadow: 0 0 0 3px rgba(53, 106, 195, .10);
+}
+
+/* ALERTS */
+
+.alert {
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+/* BADGES */
+
+.badge {
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 6px;
+}
+
+/* PAGINATION */
+
+.pagination {
+    gap: 4px;
+}
+
+.page-link {
+    border-radius: 6px !important;
+    color: var(--isp-blue);
+}
+
+/* WAREHOUSE DETAILS */
+
+.isp-warehouse-details-card {
+    border: 1px solid var(--isp-border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--isp-shadow);
+}
+
+.isp-warehouse-details-card .card-header,
+.isp-warehouse-details-card .card-footer {
+    border-color: #edf1f7;
+}
+
+.warehouse-details-icon {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--isp-blue-light);
+    color: var(--isp-blue);
+    border-radius: 10px;
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+.warehouse-detail-item {
+    height: 100%;
+    padding: 17px;
+    background: var(--isp-row);
+    border: 1px solid #edf1f7;
+    border-radius: 10px;
+}
+
+.warehouse-detail-item label {
+    display: block;
+    color: var(--isp-muted);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.warehouse-detail-item label i {
+    color: var(--isp-blue);
+}
+
+.warehouse-detail-item p {
+    color: var(--isp-text);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+}
+
+.isp-warehouse-details-page .btn {
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .container-fluid {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .card-body {
+        padding: 16px !important;
+    }
+}

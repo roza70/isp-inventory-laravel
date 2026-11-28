@@ -2,57 +2,159 @@
 
 @section('content')
 
-<h2>Create New Warehouse</h2>
+<div class="isp-warehouse-form-page">
 
-<form action="{{ route('warehouses.store') }}" method="POST">
+  {{-- Page Header --}}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
-  @csrf
+    <div>
+      <h2 class="fw-bold mb-1">Create New Warehouse</h2>
+      <p class="text-muted mb-0">
+        Add a new warehouse location to your inventory system.
+      </p>
+    </div>
 
-  <div>
-    <label>Warehouse Name:</label>
+    <a href="{{ route('warehouses.index') }}"
+      class="btn btn-light border px-3">
+      <i class="bi bi-arrow-left me-1"></i>
+      Back to Warehouses
+    </a>
 
-    <input
-      type="text"
-      name="name"
-      value="{{ old('name') }}"
-      required
-      maxlength="255">
-
-    @error('name')
-    <p style="color: red;">{{ $message }}</p>
-    @enderror
   </div>
 
-  <br>
+  {{-- Validation Errors --}}
+  @if($errors->any())
+  <div class="alert alert-danger">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    Please correct the errors below and try again.
+  </div>
+  @endif
 
-  <div>
-    <label>Location:</label>
+  {{-- Form Card --}}
+  <div class="card isp-warehouse-form-card">
 
-    <textarea name="location">{{ old('location') }}</textarea>
+    <div class="card-header bg-white px-4 py-3">
 
-    @error('location')
-    <p style="color: red;">{{ $message }}</p>
-    @enderror
+      <div class="d-flex align-items-center gap-3">
+
+        <div class="warehouse-form-icon">
+          <i class="bi bi-house-door"></i>
+        </div>
+
+        <div>
+          <h5 class="fw-bold mb-1">Warehouse Information</h5>
+          <p class="text-muted small mb-0">
+            Enter the basic details of the new warehouse.
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="card-body p-4">
+
+      <form action="{{ route('warehouses.store') }}" method="POST">
+
+        @csrf
+
+        <div class="row g-4">
+
+          {{-- Warehouse Name --}}
+          <div class="col-md-12">
+
+            <label for="name" class="form-label fw-semibold">
+              Warehouse Name
+              <span class="text-danger">*</span>
+            </label>
+
+            <input
+              type="text"
+              id="name"
+              name="name"
+              class="form-control @error('name') is-invalid @enderror"
+              value="{{ old('name') }}"
+              placeholder="e.g. Dhaka Main Warehouse"
+              maxlength="255"
+              required>
+
+            @error('name')
+            <div class="invalid-feedback">
+              {{ $message }}
+            </div>
+            @enderror
+
+          </div>
+
+          {{-- Location --}}
+          <div class="col-md-12">
+
+            <label for="location" class="form-label fw-semibold">
+              Location
+            </label>
+
+            <textarea
+              id="location"
+              name="location"
+              rows="3"
+              class="form-control @error('location') is-invalid @enderror"
+              placeholder="Enter warehouse address or location">{{ old('location') }}</textarea>
+
+            @error('location')
+            <div class="invalid-feedback">
+              {{ $message }}
+            </div>
+            @enderror
+
+          </div>
+
+          {{-- Remarks --}}
+          <div class="col-md-12">
+
+            <label for="remarks" class="form-label fw-semibold">
+              Remarks
+            </label>
+
+            <textarea
+              id="remarks"
+              name="remarks"
+              rows="3"
+              class="form-control @error('remarks') is-invalid @enderror"
+              placeholder="Additional information (optional)">{{ old('remarks') }}</textarea>
+
+            @error('remarks')
+            <div class="invalid-feedback">
+              {{ $message }}
+            </div>
+            @enderror
+
+          </div>
+
+        </div>
+
+        {{-- Form Actions --}}
+        <div class="d-flex flex-wrap justify-content-end gap-2 mt-4 pt-3 border-top">
+
+          <a href="{{ route('warehouses.index') }}"
+            class="btn btn-light border px-4">
+            <i class="bi bi-x-circle me-1"></i>
+            Cancel
+          </a>
+
+          <button type="submit"
+            class="btn btn-primary px-4">
+            <i class="bi bi-check-circle me-1"></i>
+            Save Warehouse
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
   </div>
 
-  <br>
-
-  <div>
-    <label>Remarks:</label>
-
-    <textarea name="remarks">{{ old('remarks') }}</textarea>
-
-    @error('remarks')
-    <p style="color: red;">{{ $message }}</p>
-    @enderror
-  </div>
-
-  <br>
-
-  <button type="submit">Save Warehouse</button>
-
-  <a href="{{ route('warehouses.index') }}">Cancel</a>
-
-</form>
+</div>
 
 @endsection

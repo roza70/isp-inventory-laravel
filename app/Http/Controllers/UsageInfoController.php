@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Device;
 use App\Models\Organization;
 use App\Models\UsageInfo;
+use App\Models\RouterTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +24,7 @@ class UsageInfoController extends Controller
             'organizations'
         ));
     }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -34,6 +36,7 @@ class UsageInfoController extends Controller
             'issue_date' => 'required|date',
             'remarks' => 'nullable|string',
         ]);
+
         DB::transaction(function () use ($validated) {
 
             $device = Device::where('status', 'in_stock')
@@ -57,6 +60,7 @@ class UsageInfoController extends Controller
             ->route('devices.index')
             ->with('success', 'Device issued successfully!');
     }
+
     public function index()
     {
         $usageInfos = UsageInfo::with([
@@ -71,6 +75,7 @@ class UsageInfoController extends Controller
             'warehouses'
         ));
     }
+
     public function returnDevice(Request $request, UsageInfo $usageInfo)
     {
         $validated = $request->validate([
@@ -95,14 +100,28 @@ class UsageInfoController extends Controller
                 abort(422, 'Device is not currently in use.');
             }
 
+            // Close the usage record.
             $usageInfo->update([
                 'return_date' => now()->toDateString(),
             ]);
 
+            // Return the device to the selected warehouse.
             $device->update([
                 'status' => 'in_stock',
                 'current_warehouse_id' => $validated['warehouse_id'],
             ]);
+
+            // Update only the router transaction linked
+            // to this exact usage record.
+            RouterTransaction::where('usage_info_id', $usageInfo->id)
+                ->where('status', 'delivered')
+                ->lockForUpdate()
+                ->get()
+                ->each(function ($transaction) {
+                    $transaction->update([
+                        'status' => 'returned',
+                    ]);
+                });
         });
 
         return redirect()

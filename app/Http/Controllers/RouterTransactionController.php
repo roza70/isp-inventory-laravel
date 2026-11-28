@@ -45,14 +45,20 @@ class RouterTransactionController extends Controller
             $activeUsage = UsageInfo::where('device_id', $device->id)
                 ->where('organization_id', $validated['organization_id'])
                 ->whereNull('return_date')
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
             if (!$activeUsage) {
                 abort(422, 'This device is not assigned to this organization.');
             }
 
+            if (RouterTransaction::where('usage_info_id', $activeUsage->id)->exists()) {
+                abort(422, 'A router transaction already exists for this assignment.');
+            }
+
             RouterTransaction::create([
                 'device_id' => $device->id,
+                'usage_info_id' => $activeUsage->id,
                 'organization_id' => $validated['organization_id'],
                 'delivery_date' => $validated['delivery_date'],
                 'status' => 'delivered',

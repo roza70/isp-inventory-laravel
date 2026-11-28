@@ -17,15 +17,19 @@
 
   <div>
     <label>Device:</label>
+
     <select name="device_id" required>
       <option value="">Select Device</option>
 
       @foreach ($devices as $device)
-      <option value="{{ $device->id }}">
+      <option
+        value="{{ $device->id }}"
+        {{ old('device_id') == $device->id ? 'selected' : '' }}>
         {{ $device->product->brand }}
         - {{ $device->product->model_name }}
 
-        ({{ $device->serial_number ?? $device->mac_address }})
+        (Serial: {{ $device->serial_number ?? 'N/A' }},
+        MAC: {{ $device->mac_address ?? 'N/A' }})
       </option>
       @endforeach
     </select>
@@ -33,11 +37,14 @@
 
   <div>
     <label>Organization:</label>
+
     <select name="organization_id" required>
       <option value="">Select Organization</option>
 
       @foreach ($organizations as $organization)
-      <option value="{{ $organization->id }}">
+      <option
+        value="{{ $organization->id }}"
+        {{ old('organization_id') == $organization->id ? 'selected' : '' }}>
         {{ $organization->name }}
       </option>
       @endforeach
@@ -46,6 +53,7 @@
 
   <div>
     <label>Delivery Date:</label>
+
     <input
       type="date"
       name="delivery_date"
@@ -54,7 +62,19 @@
   </div>
 
   <div>
+    <label>Quantity:</label>
+    <input type="number" value="1" readonly>
+    <small>One transaction records one individually tracked device.</small>
+  </div>
+
+  <div>
+    <label>Status:</label>
+    <input type="text" value="Delivered (Automatic)" readonly>
+  </div>
+
+  <div>
     <label>Remarks:</label>
+
     <textarea name="remarks">{{ old('remarks') }}</textarea>
   </div>
 

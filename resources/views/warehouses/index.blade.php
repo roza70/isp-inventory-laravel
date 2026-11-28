@@ -1,76 +1,181 @@
+
 @extends('layouts.app')
 
 @section('content')
 
-<h2>Warehouse Management</h2>
+<div class="isp-warehouses-page">
 
-@if(session('success'))
-<p style="color: green;">
-  {{ session('success') }}
-</p>
-@endif
+    {{-- Page Header --}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Warehouse Management</h2>
+            <p class="text-muted mb-0">
+                Manage warehouse locations and information.
+            </p>
+        </div>
 
-<h3>All Warehouses</h3>
+        <a href="{{ route('warehouses.create') }}" class="btn btn-primary px-3">
+            <i class="bi bi-plus-circle me-1"></i>
+            Add New Warehouse
+        </a>
+    </div>
 
-<a href="{{ route('warehouses.create') }}">
-  + Add New Warehouse
-</a>
+    {{-- Success Message --}}
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>
+            {{ session('success') }}
 
-<br><br>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    @endif
 
-<table border="1" cellpadding="10">
+    {{-- Warehouse Table Card --}}
+    <div class="card isp-warehouses-card">
 
-  <tr>
-    <th>Name</th>
-    <th>Location</th>
-    <th>Remarks</th>
-    <th>Actions</th>
-  </tr>
+        <div class="card-header bg-white px-4 py-3">
+            <div>
+                <h5 class="fw-bold mb-1">All Warehouses</h5>
+                <p class="text-muted small mb-0">
+                    View and manage registered warehouses.
+                </p>
+            </div>
+        </div>
 
-  @forelse($warehouses as $warehouse)
+        <div class="card-body p-0">
 
-  <tr>
-    <td>{{ $warehouse->name }}</td>
-    <td>{{ $warehouse->location }}</td>
-    <td>{{ $warehouse->remarks }}</td>
+            <div class="table-responsive">
 
-    <td>
-      <a href="{{ route('warehouses.show', $warehouse->id) }}">
-        View
-      </a>
+                <table class="table isp-warehouses-table align-middle mb-0">
 
-      |
+                    <thead>
+                        <tr>
+                            <th>SL</th>
+                            <th>Warehouse Name</th>
+                            <th>Location</th>
+                            <th>Remarks</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
 
-      <a href="{{ route('warehouses.edit', $warehouse->id) }}">
-        Edit
-      </a>
+                    <tbody>
 
-      |
+                        @forelse($warehouses as $warehouse)
 
-      <form
-        action="{{ route('warehouses.destroy', $warehouse->id) }}"
-        method="POST"
-        style="display: inline;">
-        @csrf
-        @method('DELETE')
+                            <tr>
 
-        <button
-          type="submit"
-          onclick="return confirm('Are you sure you want to delete this warehouse?')">
-          Delete
-        </button>
-      </form>
-    </td>
-  </tr>
+                                {{-- Serial Number --}}
+                                <td>
+                                    <span class="warehouse-sl">
+                                        {{ $loop->iteration }}
+                                    </span>
+                                </td>
 
-  @empty
+                                {{-- Warehouse Name --}}
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
 
-  <tr>
-    <td colspan="4">No warehouses found.</td>
-  </tr>
+                                        <div class="warehouse-icon">
+                                            <i class="bi bi-house-door"></i>
+                                        </div>
 
-  @endforelse
+                                        <span class="fw-semibold">
+                                            {{ $warehouse->name }}
+                                        </span>
 
-</table>
+                                    </div>
+                                </td>
+
+                                {{-- Location --}}
+                                <td>
+                                    <i class="bi bi-geo-alt text-primary me-1"></i>
+                                    {{ $warehouse->location ?: 'Not provided' }}
+                                </td>
+
+                                {{-- Remarks --}}
+                                <td>
+                                    {{ $warehouse->remarks ?: '—' }}
+                                </td>
+
+                                {{-- Actions --}}
+                                <td>
+                                    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
+
+                                        {{-- View --}}
+                                        <a href="{{ route('warehouses.show', $warehouse->id) }}"
+                                           class="btn btn-sm btn-light border">
+                                            <i class="bi bi-eye text-primary me-1"></i>
+                                            <span class="text-primary fw-semibold">View</span>
+                                        </a>
+
+                                        {{-- Edit --}}
+                                        <a href="{{ route('warehouses.edit', $warehouse->id) }}"
+                                           class="btn btn-sm btn-light border">
+                                            <i class="bi bi-pencil-square text-warning me-1"></i>
+                                            <span class="text-warning fw-semibold">Edit</span>
+                                        </a>
+
+                                        {{-- Delete --}}
+                                        <form
+                                            action="{{ route('warehouses.destroy', $warehouse->id) }}"
+                                            method="POST"
+                                            onsubmit="return confirm('Are you sure you want to delete this warehouse?')">
+
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-light border">
+                                                <i class="bi bi-trash text-danger me-1"></i>
+                                                <span class="text-danger fw-semibold">Delete</span>
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                        @empty
+
+                            {{-- Empty State --}}
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+
+                                    <i class="bi bi-house-door display-5 text-muted"></i>
+
+                                    <h6 class="fw-semibold mt-3">
+                                        No Warehouses Found
+                                    </h6>
+
+                                    <p class="text-muted small mb-3">
+                                        Start by adding your first warehouse.
+                                    </p>
+
+                                    <a href="{{ route('warehouses.create') }}"
+                                       class="btn btn-primary btn-sm">
+                                        <i class="bi bi-plus-circle me-1"></i>
+                                        Add Warehouse
+                                    </a>
+
+                                </td>
+                            </tr>
+
+                        @endforelse
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
 
 @endsection

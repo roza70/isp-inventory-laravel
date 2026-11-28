@@ -6,6 +6,7 @@ use App\Models\Device;
 use App\Models\Product;
 use App\Models\StockAdjustment;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -345,5 +346,51 @@ class StockAdjustmentApprovalTest extends TestCase
             'First rejection',
             $adjustment->approval_remarks
         );
+    }
+
+    public function test_approved_decrease_adjustment_clears_device_warehouse(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['role' => 'admin'])->save();
+
+        $product = Product::create([
+            'model_name' => 'WAREHOUSE-CLEAR-TEST',
+            'brand' => 'Test Brand',
+            'type' => 'Router',
+        ]);
+
+        $warehouse = Warehouse::create([
+            'name' => 'Adjustment Test Warehouse',
+            'location' => 'Dhaka',
+        ]);
+
+        $device = Device::create([
+            'product_id' => $product->id,
+            'serial_number' => 'WAREHOUSE-CLEAR-001',
+            'condition' => 'new',
+            'status' => 'in_stock',
+            'current_warehouse_id' => $warehouse->id,
+        ]);
+
+        $adjustment = StockAdjustment::create([
+            'device_id' => $device->id,
+            'adjustment_type' => 'decrease',
+            'adjustment_date' => now()->toDateString(),
+            'reason' => 'Device written off',
+            'approval_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($admin)->post(
+            route('stock-adjustments.approve', $adjustment),
+            ['approval_remarks' => 'Approved']
+        );
+
+        $response->assertRedirect(route('stock-adjustments.index'));
+
+        $this->assertDatabaseHas('devices', [
+            'id' => $device->id,
+            'status' => 'written_off',
+            'current_warehouse_id' => null,
+        ]);
     }
 }

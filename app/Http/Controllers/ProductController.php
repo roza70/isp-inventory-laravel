@@ -8,36 +8,89 @@ use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
-    // Display all products
-    public function index()
+    /**
+     * Display products with live-search support,
+     * brand filter, type filter and pagination.
+     */
+    public function index(Request $request)
     {
-        $products = Product::all();
+        $query = Product::query();
 
-        return view('products.index', [
-            'products' => $products
-        ]);
+        // Multi-word search:
+        // Every word must match brand, model name or device type.
+        if ($request->filled('search')) {
+            $searchTerms = preg_split(
+                '/\s+/',
+                trim($request->input('search')),
+                -1,
+                PREG_SPLIT_NO_EMPTY
+            );
+
+            foreach ($searchTerms as $term) {
+                $query->where(function ($q) use ($term) {
+                    $q->where('brand', 'like', "%{$term}%")
+                        ->orWhere('model_name', 'like', "%{$term}%")
+                        ->orWhere('type', 'like', "%{$term}%");
+                });
+            }
+        }
+
+        // Filter by brand
+        if ($request->filled('brand')) {
+            $query->where('brand', $request->input('brand'));
+        }
+
+        // Filter by device type
+        if ($request->filled('type')) {
+            $query->where('type', $request->input('type'));
+        }
+
+        $products = $query
+            ->orderBy('brand')
+            ->orderBy('model_name')
+            ->paginate(10)
+            ->withQueryString();
+
+        $brands = Product::query()
+            ->whereNotNull('brand')
+            ->distinct()
+            ->orderBy('brand')
+            ->pluck('brand');
+
+        $types = Product::query()
+            ->whereNotNull('type')
+            ->distinct()
+            ->orderBy('type')
+            ->pluck('type');
+
+        return view('products.index', compact(
+            'products',
+            'brands',
+            'types'
+        ));
     }
 
-    // Show the Add Product form
     public function create()
     {
         return view('products.create');
     }
 
-    // Store a new product
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'model_name' => ['required', 'string', 'max:255'],
+            'model_name' => 'required|string|max:255',
             'brand' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('products')->where(function ($query) use ($request) {
-                    return $query->where('model_name', $request->model_name);
-                }),
+                Rule::unique('products')->where(
+                    fn($query) => $query->where(
+                        'model_name',
+                        $request->model_name
+                    )
+                ),
             ],
-            'type' => ['required', 'string', 'max:255'],
+            'type' => 'required|string|max:255',
         ]);
 
         Product::create($validatedData);
@@ -46,36 +99,36 @@ class ProductController extends Controller
             ->with('success', 'Product created successfully!');
     }
 
-    // Display a single product
     public function show(Product $product)
     {
         return view('products.show', [
-            'product' => $product
+            'product' => $product,
         ]);
     }
 
-    // Show the Edit Product form
     public function edit(Product $product)
     {
         return view('products.edit', [
-            'product' => $product
+            'product' => $product,
         ]);
     }
 
-    // Update an existing product
     public function update(Request $request, Product $product)
     {
         $validatedData = $request->validate([
-            'model_name' => ['required', 'string', 'max:255'],
+            'model_name' => 'required|string|max:255',
             'brand' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('products')->where(function ($query) use ($request) {
-                    return $query->where('model_name', $request->model_name);
-                })->ignore($product->id),
+                Rule::unique('products')->where(
+                    fn($query) => $query->where(
+                        'model_name',
+                        $request->model_name
+                    )
+                )->ignore($product->id),
             ],
-            'type' => ['required', 'string', 'max:255'],
+            'type' => 'required|string|max:255',
         ]);
 
         $product->update($validatedData);
@@ -84,9 +137,16 @@ class ProductController extends Controller
             ->with('success', 'Product updated successfully!');
     }
 
-    // Delete a product
     public function destroy(Product $product)
     {
+        if ($product->devices()->exists()) {
+            return redirect()->route('products.index')
+                ->with(
+                    'error',
+                    'This product cannot be deleted because it has registered devices.'
+                );
+        }
+
         $product->delete();
 
         return redirect()->route('products.index')

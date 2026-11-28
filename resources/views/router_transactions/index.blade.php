@@ -20,10 +20,11 @@
       <th>Product</th>
       <th>Serial Number</th>
       <th>MAC Address</th>
+      <th>Status</th>
+      <th>Delivery Date</th>
       <th>Organization</th>
       <th>Address</th>
-      <th>Delivery Date</th>
-      <th>Status</th>
+      <th>Quantity</th>
       <th>Remarks</th>
     </tr>
   </thead>
@@ -44,21 +45,31 @@
         {{ $transaction->device->mac_address ?? 'N/A' }}
       </td>
 
-      <td>{{ $transaction->organization->name }}</td>
+      <td>
+        {{ ucfirst($transaction->status) }}
+      </td>
+
+      <td>
+        {{ $transaction->delivery_date }}
+      </td>
+
+      <td>
+        {{ $transaction->organization->name }}
+      </td>
 
       <td>
         {{ $transaction->organization->address ?? 'N/A' }}
       </td>
 
-      <td>{{ $transaction->delivery_date }}</td>
+      <td>1</td>
 
-      <td>{{ ucfirst($transaction->status) }}</td>
-
-      <td>{{ $transaction->remarks ?? 'N/A' }}</td>
+      <td>
+        {{ $transaction->remarks ?? 'N/A' }}
+      </td>
     </tr>
     @empty
     <tr>
-      <td colspan="8">No transactions found.</td>
+      <td colspan="9">No transactions found.</td>
     </tr>
     @endforelse
   </tbody>

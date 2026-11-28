@@ -93,6 +93,15 @@ class WarehouseController extends Controller
      */
     public function destroy(Warehouse $warehouse)
     {
+        // Prevent deletion if devices are currently assigned to this warehouse.
+        if ($warehouse->devices()->exists()) {
+            return redirect()->route('warehouses.index')
+                ->with(
+                    'error',
+                    'This warehouse cannot be deleted because devices are currently assigned to it.'
+                );
+        }
+
         $warehouse->delete();
 
         return redirect()->route('warehouses.index')

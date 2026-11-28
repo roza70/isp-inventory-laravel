@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\HelloIspController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\WarehouseController;
@@ -23,9 +24,9 @@ Route::get('/', function () {
 });
 
 // Dashboard
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 // All authenticated routes
 Route::middleware('auth')->group(function () {
@@ -118,6 +119,13 @@ Route::middleware('auth')->group(function () {
     Route::resource('wastages', WastageController::class)
         ->only(['index', 'create', 'store']);
 
+    // Reports
+    Route::get('/reports/available-stock', [ReportsController::class, 'availableStock'])
+        ->name('reports.available-stock');
+
+    Route::get('/reports/usage', [ReportsController::class, 'usageReport'])
+        ->name('reports.usage');
+
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
@@ -128,7 +136,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->name('profile.destroy');
 });
-
 
 // Admin-only approval actions
 Route::middleware(['auth', 'admin'])->group(function () {
@@ -155,8 +162,5 @@ Route::middleware(['auth', 'admin'])->group(function () {
         [WarehouseTransferController::class, 'reject']
     )->name('warehouse-transfers.reject');
 });
-Route::get('/reports/available-stock', [ReportsController::class, 'availableStock'])
-    ->name('reports.available-stock');
-Route::get('/reports/usage', [ReportsController::class, 'usageReport'])
-    ->name('reports.usage');
+
 require __DIR__ . '/auth.php';

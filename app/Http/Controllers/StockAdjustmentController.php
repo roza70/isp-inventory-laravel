@@ -206,6 +206,7 @@ class StockAdjustmentController extends Controller
                 // Remove the device from available stock.
                 $device->update([
                     'status' => 'written_off',
+                    'current_warehouse_id' => null,
                 ]);
             }
 

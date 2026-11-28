@@ -9,6 +9,7 @@ class RouterTransaction extends Model
 {
     protected $fillable = [
         'device_id',
+        'usage_info_id',
         'organization_id',
         'delivery_date',
         'status',
@@ -18,6 +19,11 @@ class RouterTransaction extends Model
     public function device(): BelongsTo
     {
         return $this->belongsTo(Device::class);
+    }
+
+    public function usageInfo(): BelongsTo
+    {
+        return $this->belongsTo(UsageInfo::class);
     }
 
     public function organization(): BelongsTo

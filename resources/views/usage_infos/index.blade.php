@@ -2,68 +2,879 @@
 
 @section('content')
 
-<h2>Device Usage History</h2>
-@if(session('success'))
-<div style="color: green; margin-bottom: 15px;">
-  {{ session('success') }}
+<div class="isp-usage-index-page">
+
+    {{-- Page Header --}}
+    <div class="usage-index-header">
+        <div class="usage-index-heading">
+            <div class="usage-index-heading-icon">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div>
+                <div class="usage-index-eyebrow">INVENTORY MANAGEMENT</div>
+                <h2>Device Usage History</h2>
+                <p>Monitor device assignments, organization records and returns.</p>
+            </div>
+        </div>
+
+        <a href="{{ route('usage-infos.create') }}" class="usage-issue-new-btn">
+            <i class="bi bi-plus-lg"></i>
+            <span>Issue New Device</span>
+        </a>
+    </div>
+
+    {{-- Success Message --}}
+    @if(session('success'))
+        <div class="usage-index-success-alert">
+            <div class="usage-success-icon">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div class="usage-success-text">
+                <strong>Success</strong>
+                <span>{{ session('success') }}</span>
+            </div>
+            <button type="button" class="usage-alert-dismiss" onclick="this.parentElement.remove()">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    @endif
+
+    {{-- Records Card --}}
+    <div class="usage-index-card">
+
+        {{-- Card Header --}}
+        <div class="usage-index-card-header">
+            <div class="usage-records-title">
+                <div class="usage-records-icon">
+                    <i class="bi bi-list-ul"></i>
+                </div>
+                <div>
+                    <h4>Usage Records</h4>
+                    <p>Device issue, assignment and return history</p>
+                </div>
+            </div>
+
+            <div class="usage-total-badge">
+                <span class="usage-total-number">{{ $usageInfos->count() }}</span>
+                <span>{{ $usageInfos->count() === 1 ? 'Record' : 'Records' }}</span>
+            </div>
+        </div>
+
+        {{-- Table Information --}}
+        <div class="usage-table-info-bar">
+            <div class="usage-table-info-left">
+                <i class="bi bi-info-circle"></i>
+                <span>All device assignment records are listed below.</span>
+            </div>
+            <div class="usage-table-info-right">
+                <i class="bi bi-arrow-left-right"></i>
+                Horizontal scroll available
+            </div>
+        </div>
+
+        {{-- Table --}}
+        <div class="table-responsive usage-index-table-wrap">
+            <table class="table align-middle mb-0 usage-index-table">
+                <thead>
+                    <tr>
+                        <th>Device</th>
+                        <th>Serial Number</th>
+                        <th>MAC Address</th>
+                        <th>Organization</th>
+                        <th>Issue Date</th>
+                        <th>Return Status</th>
+                        <th>Remarks</th>
+                        <th class="usage-index-action-th">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($usageInfos as $usage)
+                        <tr>
+                            {{-- Device --}}
+                            <td>
+                                <div class="usage-index-device">
+                                    <div class="usage-index-device-icon">
+                                        <i class="bi bi-router"></i>
+                                    </div>
+                                    <div class="usage-index-device-info">
+                                        <strong>{{ $usage->device->product->brand }}</strong>
+                                        <span>{{ $usage->device->product->model_name }}</span>
+                                    </div>
+                                </div>
+                            </td>
+
+                            {{-- Serial --}}
+                            <td>
+                                <span class="usage-index-code">
+                                    {{ $usage->device->serial_number ?? 'N/A' }}
+                                </span>
+                            </td>
+
+                            {{-- MAC --}}
+                            <td>
+                                <span class="usage-index-code">
+                                    {{ $usage->device->mac_address ?? 'N/A' }}
+                                </span>
+                            </td>
+
+                            {{-- Organization --}}
+                            <td>
+                                <div class="usage-index-organization">
+                                    <i class="bi bi-building"></i>
+                                    <span>{{ $usage->organization->name }}</span>
+                                </div>
+                            </td>
+
+                            {{-- Issue Date --}}
+                            <td>
+                                <div class="usage-index-date">
+                                    <i class="bi bi-calendar3"></i>
+                                    {{ $usage->issue_date->format('Y-m-d') }}
+                                </div>
+                            </td>
+
+                            {{-- Return Status --}}
+                            <td>
+                                @if($usage->return_date)
+                                    <div class="usage-index-return-status usage-index-status-returned">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        <div>
+                                            <strong>Returned</strong>
+                                            <span>{{ $usage->return_date->format('Y-m-d') }}</span>
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="usage-index-return-status usage-index-status-active">
+                                        <i class="bi bi-clock-fill"></i>
+                                        <div>
+                                            <strong>Not Returned</strong>
+                                            <span>Currently assigned</span>
+                                        </div>
+                                    </div>
+                                @endif
+                            </td>
+
+                            {{-- Remarks --}}
+                            <td>
+                                <div class="usage-index-remarks" title="{{ $usage->remarks ?? 'No remarks' }}">
+                                    {{ $usage->remarks ?? '—' }}
+                                </div>
+                            </td>
+
+                            {{-- Action --}}
+                            <td class="usage-index-action-td">
+                                @if($usage->return_date === null)
+                                    <form
+                                        action="{{ route('usage-infos.return', $usage->id) }}"
+                                        method="POST"
+                                        class="usage-index-return-form"
+                                        onsubmit="return confirm('Are you sure you want to return this device?');">
+                                        @csrf
+                                        @method('PUT')
+
+                                        <select
+                                            name="warehouse_id"
+                                            class="usage-index-warehouse-select"
+                                            required>
+                                            <option value="">Select Warehouse</option>
+                                            @foreach($warehouses as $warehouse)
+                                                <option value="{{ $warehouse->id }}">
+                                                    {{ $warehouse->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+
+                                        <button type="submit" class="usage-index-return-btn">
+                                            <i class="bi bi-arrow-return-left"></i>
+                                            Return Device
+                                        </button>
+                                    </form>
+                                @else
+                                    <span class="usage-index-returned-label">
+                                        <i class="bi bi-check2-all"></i>
+                                        Completed
+                                    </span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8">
+                                <div class="usage-index-empty-state">
+                                    <div class="usage-empty-state-icon">
+                                        <i class="bi bi-clock-history"></i>
+                                    </div>
+                                    <h5>No Usage Records Yet</h5>
+                                    <p>Issued devices and their return records will appear here.</p>
+                                    <a href="{{ route('usage-infos.create') }}" class="usage-empty-action">
+                                        <i class="bi bi-plus-lg"></i>
+                                        Issue Your First Device
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        {{-- Card Footer --}}
+        <div class="usage-index-card-footer">
+            <i class="bi bi-shield-check"></i>
+            <span>Device usage records are maintained for inventory tracking and accountability.</span>
+        </div>
+
+    </div>
+
 </div>
-@endif
 
-<table border="1" cellpadding="10" cellspacing="0">
-  <thead>
-    <tr>
-      <th>Product</th>
-      <th>Serial Number</th>
-      <th>MAC Address</th>
-      <th>Organization</th>
-      <th>Issue Date</th>
-      <th>Return Date</th>
-      <th>Remarks</th>
-      <th>Action</th>
-    </tr>
-  </thead>
+<style>
+/* ============================================
+   USAGE INDEX - DEVICE HISTORY
+============================================ */
 
-  <tbody>
-    @forelse($usageInfos as $usage)
-    <tr>
-      <td>{{ $usage->device->product->model_name }}</td>
-      <td>{{ $usage->device->serial_number ?? 'N/A' }}</td>
-      <td>{{ $usage->device->mac_address ?? 'N/A' }}</td>
-      <td>{{ $usage->organization->name }}</td>
-      <td>{{ $usage->issue_date }}</td>
-      <td>{{ $usage->return_date ?? 'Not Returned' }}</td>
-      <td>{{ $usage->remarks ?? 'N/A' }}</td>
+.isp-usage-index-page {
+    width: 100%;
+    padding: 26px 2px 40px;
+    color: #243247;
+    font-family: inherit;
+}
 
-      <td>
-        @if($usage->return_date === null)
-        <form action="{{ route('usage-infos.return', $usage->id) }}"
-          method="POST">
-          @csrf
-          @method('PUT')
+/* Page Header */
+.usage-index-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+}
 
-          <select name="warehouse_id" required>
-            <option value="">Select Warehouse</option>
+.usage-index-heading {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
 
-            @foreach($warehouses as $warehouse)
-            <option value="{{ $warehouse->id }}">
-              {{ $warehouse->name }}
-            </option>
-            @endforeach
-          </select>
+.usage-index-heading-icon {
+    width: 53px;
+    height: 53px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2563eb;
+    background: #eaf2ff;
+    border: 1px solid #d9e7ff;
+    border-radius: 15px;
+    font-size: 22px;
+}
 
-          <button type="submit">Return Device</button>
-        </form>
-        @else
-        Returned
-        @endif
-      </td>
-    </tr>
-    @empty
-    <tr>
-      <td colspan="8">No usage history found.</td>
-    </tr>
-    @endforelse
-  </tbody>
-</table>
+.usage-index-eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.35px;
+    color: #7690b0;
+    margin-bottom: 5px;
+}
+
+.usage-index-heading h2 {
+    color: #172b4d;
+    font-size: 25px;
+    font-weight: 750;
+    letter-spacing: -.5px;
+    margin: 0 0 5px;
+}
+
+.usage-index-heading p {
+    color: #77869a;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* Issue Button */
+.usage-issue-new-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 11px 18px;
+    background: linear-gradient(135deg, #3478ef, #2563eb);
+    color: #fff !important;
+    border: 1px solid #2563eb;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, .16);
+    transition: all .2s ease;
+}
+
+.usage-issue-new-btn:hover {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff !important;
+    box-shadow: 0 6px 15px rgba(37, 99, 235, .23);
+    transform: translateY(-1px);
+}
+
+/* Success Alert */
+.usage-index-success-alert {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 17px;
+    background: #f0fbf5;
+    border: 1px solid #ccebd9;
+    border-radius: 12px;
+    margin-bottom: 22px;
+}
+
+.usage-success-icon {
+    color: #16a269;
+    font-size: 19px;
+}
+
+.usage-success-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.usage-success-text strong {
+    color: #16784d;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.usage-success-text span {
+    color: #51856e;
+    font-size: 12px;
+}
+
+.usage-alert-dismiss {
+    background: transparent;
+    border: none;
+    color: #6b947e;
+    padding: 5px 8px;
+    cursor: pointer;
+}
+
+/* Main Card */
+.usage-index-card {
+    width: 100%;
+    background: #fff;
+    border: 1px solid #e3eaf2;
+    border-radius: 16px;
+    box-shadow: 0 5px 24px rgba(27, 48, 79, .045);
+    overflow: hidden;
+}
+
+/* Card Header */
+.usage-index-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px 25px;
+    background: #fff;
+}
+
+.usage-records-title {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.usage-records-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #f0f5ff;
+    color: #3875dc;
+    font-size: 18px;
+}
+
+.usage-records-title h4 {
+    color: #233752;
+    font-size: 16px;
+    font-weight: 750;
+    margin: 0 0 5px;
+}
+
+.usage-records-title p {
+    color: #8794a5;
+    font-size: 12px;
+    margin: 0;
+}
+
+.usage-total-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border-radius: 30px;
+    background: #edf4ff;
+    border: 1px solid #dfebff;
+    color: #3168c8;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.usage-total-number {
+    font-size: 14px;
+    font-weight: 800;
+}
+
+/* Table Info Bar */
+.usage-table-info-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 18px;
+    background: #f8fafd;
+    border-top: 1px solid #edf1f6;
+    border-bottom: 1px solid #edf1f6;
+    color: #8090a5;
+    font-size: 11px;
+}
+
+.usage-table-info-left,
+.usage-table-info-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.usage-table-info-bar i {
+    color: #7794b8;
+}
+
+/* Table Wrapper */
+.usage-index-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #bdcce0 #f3f6fa;
+}
+
+/* Table */
+.usage-index-table {
+    width: 100%;
+    min-width: 1330px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.usage-index-table thead th {
+    padding: 14px 13px;
+    background: #eff4fb;
+    color: #52637b;
+    border-bottom: 1px solid #e0e8f2;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .45px;
+    white-space: nowrap;
+}
+
+.usage-index-table tbody td {
+    padding: 15px 13px;
+    background: #fff;
+    border-bottom: 1px solid #edf1f6;
+    color: #44546a;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.usage-index-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.usage-index-table tbody tr {
+    transition: background .18s ease;
+}
+
+.usage-index-table tbody tr:hover td {
+    background: #f8fbff;
+}
+
+/* Device Information */
+.usage-index-device {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 175px;
+}
+
+.usage-index-device-icon {
+    width: 37px;
+    height: 37px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #3b75d8;
+    background: #eef4ff;
+    border: 1px solid #e0ebff;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+.usage-index-device-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.usage-index-device-info strong {
+    color: #2a3d56;
+    font-size: 12px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.usage-index-device-info span {
+    color: #8391a4;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* Serial and MAC */
+.usage-index-code {
+    display: inline-block;
+    color: #52647b;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* Organization */
+.usage-index-organization {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #34465e;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.usage-index-organization i {
+    color: #829bb9;
+    font-size: 13px;
+}
+
+/* Issue Date */
+.usage-index-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #64748b;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.usage-index-date i {
+    color: #91a4bd;
+}
+
+/* Return Status */
+.usage-index-return-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.usage-index-return-status > i {
+    font-size: 14px;
+}
+
+.usage-index-return-status div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.usage-index-return-status strong {
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.usage-index-return-status span {
+    font-size: 9px;
+}
+
+.usage-index-status-returned {
+    background: #e8f7ef;
+    color: #178653;
+}
+
+.usage-index-status-active {
+    background: #fff5dc;
+    color: #9b6c08;
+}
+
+/* Remarks */
+.usage-index-remarks {
+    min-width: 110px;
+    max-width: 170px;
+    color: #718096;
+    font-size: 11px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* Action Column */
+.usage-index-action-th,
+.usage-index-action-td {
+    min-width: 170px;
+    width: 170px;
+    text-align: center;
+}
+
+.usage-index-return-form {
+    width: 150px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.usage-index-warehouse-select {
+    width: 100%;
+    min-height: 37px;
+    padding: 7px 25px 7px 9px;
+    border: 1px solid #dce4ef;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #52647b;
+    font-family: inherit;
+    font-size: 10px;
+}
+
+.usage-index-warehouse-select:focus {
+    outline: none;
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .08);
+}
+
+.usage-index-return-btn {
+    width: 100%;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 10px;
+    background: #2563eb;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.usage-index-return-btn:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    box-shadow: 0 3px 8px rgba(37, 99, 235, .17);
+}
+
+.usage-index-returned-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 12px;
+    background: #e8f7ef;
+    color: #178653;
+    border: 1px solid #d2efdf;
+    border-radius: 30px;
+    font-size: 10px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+/* Empty State */
+.usage-index-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 55px 20px;
+    text-align: center;
+}
+
+.usage-empty-state-icon {
+    width: 70px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5fb;
+    color: #93a5bd;
+    border-radius: 20px;
+    font-size: 29px;
+    margin-bottom: 18px;
+}
+
+.usage-index-empty-state h5 {
+    color: #30445e;
+    font-size: 15px;
+    font-weight: 750;
+    margin: 0 0 8px;
+}
+
+.usage-index-empty-state p {
+    color: #8794a6;
+    font-size: 12px;
+    margin: 0 0 18px;
+}
+
+.usage-empty-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border: 1px solid #d8e5f7;
+    border-radius: 9px;
+    background: #f4f8ff;
+    color: #2865cc;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 750;
+    transition: .2s ease;
+}
+
+.usage-empty-action:hover {
+    background: #e8f1ff;
+    color: #1d4ed8;
+}
+
+/* Card Footer */
+.usage-index-card-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 19px;
+    background: #fbfcfe;
+    border-top: 1px solid #edf1f6;
+    color: #92a0b1;
+    font-size: 10px;
+}
+
+.usage-index-card-footer i {
+    color: #7da0cb;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .isp-usage-index-page {
+        padding-top: 18px;
+    }
+
+    .usage-index-heading h2 {
+        font-size: 23px;
+    }
+
+    .usage-index-card-header {
+        padding: 19px;
+    }
+}
+
+@media (max-width: 768px) {
+    .usage-index-header {
+        align-items: flex-start;
+    }
+
+    .usage-issue-new-btn {
+        width: 100%;
+    }
+
+    .usage-table-info-right {
+        display: none;
+    }
+
+    .usage-index-table {
+        min-width: 1330px;
+    }
+
+    .usage-index-card-header {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .isp-usage-index-page {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .usage-index-heading {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .usage-index-heading-icon {
+        width: 45px;
+        height: 45px;
+        font-size: 19px;
+        border-radius: 12px;
+    }
+
+    .usage-index-heading h2 {
+        font-size: 21px;
+    }
+
+    .usage-index-heading p {
+        font-size: 12px;
+    }
+
+    .usage-index-card-header {
+        padding: 17px;
+    }
+
+    .usage-records-title {
+        gap: 10px;
+    }
+
+    .usage-records-title h4 {
+        font-size: 15px;
+    }
+
+    .usage-records-title p {
+        font-size: 11px;
+    }
+
+    .usage-table-info-bar {
+        padding: 10px 13px;
+        font-size: 10px;
+    }
+
+    .usage-index-card-footer {
+        align-items: flex-start;
+        line-height: 1.7;
+    }
+}
+</style>
 
 @endsection

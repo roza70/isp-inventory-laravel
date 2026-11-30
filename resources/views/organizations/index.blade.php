@@ -3,12 +3,12 @@
 
 @section('content')
 
-<div class="container-fluid isp-organizations-page">
+<div class="isp-organizations-page">
 
     {{-- Page Heading --}}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h3 class="fw-bold mb-1">Organizations</h3>
+            <h2 class="fw-bold mb-1">Organizations</h2>
             <p class="text-muted mb-0">
                 Manage your ISP branches and organizational information.
             </p>
@@ -75,7 +75,7 @@
             <form action="{{ route('organizations.index') }}"
                   method="GET"
                   id="organizationSearchForm"
-                  class="row g-3 align-items-end mb-4">
+                  class="row g-3 align-items-end mb-4 isp-list-search-toolbar">
 
                 <div class="col-lg-7 col-md-9">
 
@@ -307,14 +307,14 @@
             {{-- Pagination --}}
             @if($organizations->hasPages())
 
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 isp-list-pagination-footer">
 
                     <div class="text-muted small">
                         Page {{ $organizations->currentPage() }}
                         of {{ $organizations->lastPage() }}
                     </div>
 
-                    <div>
+                    <div class="isp-list-pagination-nav">
                         {{ $organizations->links() }}
                     </div>
 

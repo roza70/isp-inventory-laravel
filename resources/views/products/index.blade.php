@@ -2,12 +2,12 @@
 
 @section('content')
 
-<div class="container-fluid isp-products-page">
+<div class="isp-products-page">
 
     {{-- Page Heading --}}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h3 class="fw-bold mb-1">Products</h3>
+            <h2 class="fw-bold mb-1">Products</h2>
             <p class="text-muted mb-0">
                 Manage your ISP inventory products and device models.
             </p>
@@ -66,7 +66,7 @@
             <form action="{{ route('products.index') }}"
                 method="GET"
                 id="productSearchForm"
-                class="row g-3 align-items-end mb-4">
+                class="row g-3 align-items-end mb-4 isp-list-search-toolbar">
 
                 {{-- Live Search --}}
                 <div class="col-lg-5 col-md-12">
@@ -293,14 +293,14 @@
             {{-- Pagination --}}
             @if($products->hasPages())
 
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 isp-list-pagination-footer">
 
                 <div class="text-muted small">
                     Page {{ $products->currentPage() }}
                     of {{ $products->lastPage() }}
                 </div>
 
-                <div>
+                <div class="isp-list-pagination-nav">
                     {{ $products->links() }}
                 </div>
 

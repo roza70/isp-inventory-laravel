@@ -114,7 +114,7 @@
     {{-- Card Footer --}}
     <div class="card-footer bg-white px-4 py-3">
 
-      <div class="d-flex justify-content-end gap-2">
+      <div class="d-flex flex-wrap justify-content-end gap-2">
 
         <a href="{{ route('warehouses.index') }}"
           class="btn btn-light border px-3">

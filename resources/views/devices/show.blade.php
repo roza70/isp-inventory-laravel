@@ -2,49 +2,122 @@
 
 @section('content')
 
-<h2>Device Details</h2>
+<div class="isp-devices-page">
 
-<table border="1" cellpadding="10">
+  {{-- Page Header --}}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">Device Details</h2>
+      <p class="text-muted mb-0">
+        View complete information about this registered device.
+      </p>
+    </div>
 
-  <tr>
-    <th>Product</th>
-    <td>{{ $device->product->brand }} - {{ $device->product->model_name }}</td>
-  </tr>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ route('devices.index') }}" class="btn btn-light border">
+        <i class="bi bi-arrow-left me-1"></i> Back to Devices
+      </a>
 
-  <tr>
-    <th>Serial Number</th>
-    <td>{{ $device->serial_number ?? 'N/A' }}</td>
-  </tr>
+      <a href="{{ route('devices.edit', $device->id) }}" class="btn btn-primary">
+        <i class="bi bi-pencil-square me-1"></i> Edit Device
+      </a>
+    </div>
+  </div>
 
-  <tr>
-    <th>MAC Address</th>
-    <td>{{ $device->mac_address ?? 'N/A' }}</td>
-  </tr>
+  {{-- Device Information Card --}}
+  <div class="card border-0 shadow-sm">
 
-  <tr>
-    <th>Condition</th>
-    <td>{{ ucfirst($device->condition) }}</td>
-  </tr>
+    <div class="card-header bg-white border-bottom py-3">
+      <h5 class="mb-0">
+        <i class="bi bi-hdd-network text-primary me-2"></i>
+        Device Information
+      </h5>
+    </div>
 
-  <tr>
-    <th>Status</th>
-    <td>{{ ucfirst(str_replace('_', ' ', $device->status)) }}</td>
-  </tr>
+    <div class="card-body p-4">
 
-  <tr>
-    <th>Warehouse</th>
-    <td>{{ $device->warehouse->name ?? 'Not Assigned' }}</td>
-  </tr>
+      <div class="row g-4">
 
-  <tr>
-    <th>Remarks</th>
-    <td>{{ $device->remarks ?? 'N/A' }}</td>
-  </tr>
+        {{-- Product --}}
+        <div class="col-md-6">
+          <label class="text-muted small fw-semibold">PRODUCT</label>
+          <div class="fw-semibold mt-1">
+            {{ $device->product->brand }} - {{ $device->product->model_name }}
+          </div>
+        </div>
 
-</table>
+        {{-- Condition --}}
+        <div class="col-md-6">
+          <label class="text-muted small fw-semibold">CONDITION</label>
+          <div class="mt-1">
+            <span class="badge {{ $device->condition == 'new' ? 'bg-success' : 'bg-secondary' }}">
+              {{ ucfirst($device->condition) }}
+            </span>
+          </div>
+        </div>
 
-<br>
+        {{-- Serial Number --}}
+        <div class="col-md-6">
+          <label class="text-muted small fw-semibold">SERIAL NUMBER</label>
+          <div class="mt-1">
+            {{ $device->serial_number ?? 'N/A' }}
+          </div>
+        </div>
 
-<a href="{{ route('devices.index') }}">Back to Devices</a>
+        {{-- MAC Address --}}
+        <div class="col-md-6">
+          <label class="text-muted small fw-semibold">MAC ADDRESS</label>
+          <div class="mt-1">
+            {{ $device->mac_address ?? 'N/A' }}
+          </div>
+        </div>
+
+        {{-- Status --}}
+        <div class="col-md-6">
+          <label class="text-muted small fw-semibold">CURRENT STATUS</label>
+          <div class="mt-1">
+            <span class="badge bg-primary">
+              {{ ucfirst(str_replace('_', ' ', $device->status)) }}
+            </span>
+          </div>
+        </div>
+
+        {{-- Warehouse --}}
+        <div class="col-md-6">
+          <label class="text-muted small fw-semibold">WAREHOUSE</label>
+          <div class="mt-1">
+            <i class="bi bi-building text-primary me-1"></i>
+            {{ $device->warehouse->name ?? 'Not Assigned' }}
+          </div>
+        </div>
+
+        {{-- Remarks --}}
+        <div class="col-12">
+          <label class="text-muted small fw-semibold">REMARKS</label>
+          <div class="bg-light rounded p-3 mt-1">
+            {{ $device->remarks ?? 'No remarks available.' }}
+          </div>
+        </div>
+
+      </div>
+
+      <hr class="my-4">
+
+      {{-- Actions --}}
+      <div class="d-flex flex-wrap justify-content-end gap-2">
+        <a href="{{ route('devices.index') }}" class="btn btn-light border px-4">
+          Back
+        </a>
+
+        <a href="{{ route('devices.edit', $device->id) }}" class="btn btn-primary px-4">
+          <i class="bi bi-pencil-square me-1"></i>
+          Edit Device
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+</div>
 
 @endsection

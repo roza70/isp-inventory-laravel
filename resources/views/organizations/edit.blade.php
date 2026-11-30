@@ -5,7 +5,7 @@
 
 <div class="isp-organization-form-page">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h2 class="fw-bold mb-1">Edit Organization</h2>
             <p class="text-muted mb-0">Update organization information.</p>
@@ -95,7 +95,7 @@
 
                 <hr class="my-4">
 
-                <div class="d-flex justify-content-end gap-2">
+                <div class="d-flex flex-wrap justify-content-end gap-2">
                     <a href="{{ route('organizations.index') }}" class="btn btn-light border">
                         Cancel
                     </a>

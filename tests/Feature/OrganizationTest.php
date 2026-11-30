@@ -13,7 +13,7 @@ class OrganizationTest extends TestCase
 
     public function test_user_can_create_an_organization(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($user)->post(route('organizations.store'), [
             'name' => 'Dhaka Branch',
@@ -34,7 +34,7 @@ class OrganizationTest extends TestCase
 
     public function test_user_can_update_an_organization(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $organization = Organization::create([
             'name' => 'Dhaka Branch',
@@ -65,7 +65,7 @@ class OrganizationTest extends TestCase
 
     public function test_user_can_delete_an_organization(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $organization = Organization::create([
             'name' => 'Temporary Branch',
@@ -87,7 +87,7 @@ class OrganizationTest extends TestCase
 
     public function test_duplicate_organization_name_is_rejected(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         Organization::create([
             'name' => 'Dhaka Branch',

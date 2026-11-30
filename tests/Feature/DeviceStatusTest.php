@@ -14,7 +14,7 @@ class DeviceStatusTest extends TestCase
 
     public function test_new_device_status_cannot_be_changed_through_create_request(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $product = Product::create([
             'model_name' => 'STATUS-TEST-ROUTER',
@@ -39,7 +39,7 @@ class DeviceStatusTest extends TestCase
 
     public function test_existing_device_status_cannot_be_changed_through_update_request(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $product = Product::create([
             'model_name' => 'STATUS-TEST-ROUTER',

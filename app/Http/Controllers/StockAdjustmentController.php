@@ -73,7 +73,7 @@ class StockAdjustmentController extends Controller
                         ->where(fn($query) => $query->where('approval_status', 'pending')),
                 ],
                 'condition' => 'required|in:new,old',
-                'current_warehouse_id' => 'nullable|exists:warehouses,id',
+                'current_warehouse_id' => 'required|exists:warehouses,id',
             ]);
         } else {
             $rules['device_id'] = [
@@ -105,6 +105,17 @@ class StockAdjustmentController extends Controller
                 if ($device->status !== 'in_stock') {
                     throw ValidationException::withMessages([
                         'device_id' => 'Only in-stock devices can be decreased.',
+                    ]);
+                }
+
+                $hasPendingDecrease = StockAdjustment::where('device_id', $device->id)
+                    ->where('adjustment_type', 'decrease')
+                    ->where('approval_status', 'pending')
+                    ->exists();
+
+                if ($hasPendingDecrease) {
+                    throw ValidationException::withMessages([
+                        'device_id' => 'A pending decrease request already exists for this device.',
                     ]);
                 }
 
@@ -159,6 +170,15 @@ class StockAdjustmentController extends Controller
             }
 
             if ($adjustment->adjustment_type === 'increase') {
+
+                if (
+                    ! $adjustment->current_warehouse_id ||
+                    ! Warehouse::whereKey($adjustment->current_warehouse_id)->exists()
+                ) {
+                    throw ValidationException::withMessages([
+                        'current_warehouse_id' => 'A valid warehouse is required to approve an increase.',
+                    ]);
+                }
 
                 // Check whether the requested identifiers are still available.
                 if (

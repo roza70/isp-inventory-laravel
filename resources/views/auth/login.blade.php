@@ -637,12 +637,6 @@
 
                 </form>
 
-                <!-- REGISTER LINK -->
-                <div class="login-register-link">
-                    Don't have an account?
-                    <a href="{{ route('register') }}">Create account</a>
-                </div>
-
                 <div class="login-form-bottom">
                     Secure access &middot; Authorized personnel only
                 </div>

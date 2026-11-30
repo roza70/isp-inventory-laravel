@@ -20,7 +20,7 @@ class DeviceDeletionTest extends TestCase
     public function test_device_with_usage_history_cannot_be_deleted(): void
     {
         $this->actingAs(
-            User::factory()->create(['role' => 'staff'])
+            User::factory()->create(['role' => 'admin'])
         );
 
         $product = Product::create([
@@ -70,7 +70,7 @@ class DeviceDeletionTest extends TestCase
     public function test_device_without_history_can_be_deleted(): void
     {
         $this->actingAs(
-            User::factory()->create(['role' => 'staff'])
+            User::factory()->create(['role' => 'admin'])
         );
 
         $product = Product::create([

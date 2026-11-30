@@ -14,7 +14,7 @@ class ProductTest extends TestCase
 
     public function test_user_can_create_a_product(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($user)->post(route('products.store'), [
             'model_name' => 'Archer C6',
@@ -33,7 +33,7 @@ class ProductTest extends TestCase
 
     public function test_user_can_update_a_product(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $product = Product::create([
             'model_name' => 'Archer C6',
@@ -61,7 +61,7 @@ class ProductTest extends TestCase
 
     public function test_user_can_delete_a_product(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $product = Product::create([
             'model_name' => 'Archer C6',
@@ -82,7 +82,7 @@ class ProductTest extends TestCase
 
     public function test_product_with_registered_devices_cannot_be_deleted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $product = Product::create([
             'model_name' => 'Delete Protected Router',
@@ -121,7 +121,7 @@ class ProductTest extends TestCase
 
     public function test_duplicate_product_model_and_brand_are_rejected(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         Product::create([
             'model_name' => 'Archer C6',

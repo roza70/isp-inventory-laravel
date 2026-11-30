@@ -112,9 +112,11 @@
                 <a href="{{ route('stock-adjustments.create') }}" class="dashboard-action-link">
                     <i class="bi bi-sliders"></i><span>Request Adjustment</span><i class="bi bi-arrow-up-right"></i>
                 </a>
+                @if (auth()->user()->isAdmin())
                 <a href="{{ route('wastages.create') }}" class="dashboard-action-link">
                     <i class="bi bi-trash3"></i><span>Record Wastage</span><i class="bi bi-arrow-up-right"></i>
                 </a>
+                @endif
             </div>
         </div>
     </section>

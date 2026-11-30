@@ -19,7 +19,7 @@ class WarehouseDeletionTest extends TestCase
     public function test_warehouse_with_assigned_devices_cannot_be_deleted(): void
     {
         $user = User::factory()->create([
-            'role' => 'staff',
+            'role' => 'admin',
         ]);
 
         $product = Product::create([
@@ -71,7 +71,7 @@ class WarehouseDeletionTest extends TestCase
     public function test_warehouse_without_assigned_devices_can_be_deleted(): void
     {
         $user = User::factory()->create([
-            'role' => 'staff',
+            'role' => 'admin',
         ]);
 
         $warehouse = Warehouse::create([

@@ -41,9 +41,11 @@ class WastageTest extends TestCase
 
     public function test_user_can_register_in_stock_device_as_wasted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         [$device, $warehouse] = $this->createInventory();
+
+        $this->actingAs($user)->get(route('wastages.create'))->assertOk();
 
         $response = $this->actingAs($user)->post(
             route('wastages.store'),
@@ -78,7 +80,7 @@ class WastageTest extends TestCase
 
     public function test_in_use_device_cannot_be_registered_as_wasted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         [$device, $warehouse] = $this->createInventory('in_use');
 
@@ -107,7 +109,7 @@ class WastageTest extends TestCase
 
     public function test_device_cannot_be_registered_as_wasted_twice(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         [$device] = $this->createInventory();
 
@@ -147,7 +149,7 @@ class WastageTest extends TestCase
 
     public function test_nonexistent_device_id_is_rejected(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($user)->post(
             route('wastages.store'),
@@ -166,7 +168,7 @@ class WastageTest extends TestCase
 
     public function test_wastage_date_and_reason_are_required(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'admin']);
 
         [$device] = $this->createInventory();
 
@@ -190,6 +192,30 @@ class WastageTest extends TestCase
 $this->assertDatabaseHas('devices', [
             'id' => $device->id,
             'status' => 'in_stock',
+        ]);
+    }
+
+    public function test_staff_cannot_access_wastage_creation_or_submit_wastage(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff']);
+        [$device, $warehouse] = $this->createInventory();
+
+        $this->actingAs($staff)->get(route('wastages.index'))->assertOk()
+            ->assertDontSee(route('wastages.create'));
+        $this->get(route('wastages.create'))->assertForbidden();
+
+        $this->post(route('wastages.store'), [
+            'device_id' => $device->id,
+            'wastage_date' => '2026-11-24',
+            'reason' => 'Device physically damaged',
+            'remarks' => 'Beyond repair',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('wastages', 0);
+        $this->assertDatabaseHas('devices', [
+            'id' => $device->id,
+            'status' => 'in_stock',
+            'current_warehouse_id' => $warehouse->id,
         ]);
     }
 }

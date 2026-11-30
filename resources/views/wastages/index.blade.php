@@ -6,10 +6,12 @@
             <h2 class="fw-bold mb-1">Wastage Management</h2>
             <p class="text-muted mb-0">View and manage recorded wastage devices.</p>
         </div>
+        @if (auth()->user()->isAdmin())
         <a href="{{ route('wastages.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-circle me-1"></i>
             Register New Wastage
         </a>
+        @endif
     </div>
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">

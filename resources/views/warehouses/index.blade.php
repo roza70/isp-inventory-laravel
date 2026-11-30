@@ -14,10 +14,12 @@
             </p>
         </div>
 
+        @if (auth()->user()->isAdmin())
         <a href="{{ route('warehouses.create') }}" class="btn btn-primary px-3">
             <i class="bi bi-plus-circle me-1"></i>
             Add New Warehouse
         </a>
+        @endif
     </div>
 
     {{-- Success Message --}}
@@ -111,6 +113,7 @@
                                             <span class="text-primary fw-semibold">View</span>
                                         </a>
 
+                                        @if (auth()->user()->isAdmin())
                                         {{-- Edit --}}
                                         <a href="{{ route('warehouses.edit', $warehouse->id) }}"
                                            class="btn btn-sm btn-light border">
@@ -134,6 +137,7 @@
                                             </button>
 
                                         </form>
+                                        @endif
 
                                     </div>
                                 </td>
@@ -156,11 +160,13 @@
                                         Start by adding your first warehouse.
                                     </p>
 
+                                    @if (auth()->user()->isAdmin())
                                     <a href="{{ route('warehouses.create') }}"
                                        class="btn btn-primary btn-sm">
                                         <i class="bi bi-plus-circle me-1"></i>
                                         Add Warehouse
                                     </a>
+                                    @endif
 
                                 </td>
                             </tr>

@@ -16,9 +16,11 @@
                 <i class="bi bi-arrow-left me-1"></i> Back
             </a>
 
+            @if (auth()->user()->isAdmin())
             <a href="{{ route('products.edit', $product->id) }}" class="btn btn-primary">
                 <i class="bi bi-pencil-square me-1"></i> Edit Product
             </a>
+            @endif
         </div>
     </div>
 

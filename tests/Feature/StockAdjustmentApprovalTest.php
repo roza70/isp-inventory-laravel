@@ -14,6 +14,66 @@ class StockAdjustmentApprovalTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_staff_cannot_submit_an_increase_without_a_warehouse(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff']);
+        $product = Product::create([
+            'model_name' => 'STAFF-REQUEST-ROUTER',
+            'brand' => 'Test Brand',
+            'type' => 'Router',
+        ]);
+
+        $response = $this->actingAs($staff)->from(route('stock-adjustments.create'))->post(route('stock-adjustments.store'), [
+            'adjustment_type' => 'increase',
+            'product_id' => $product->id,
+            'serial_number' => 'STAFF-REQUEST-001',
+            'condition' => 'new',
+            'adjustment_date' => now()->toDateString(),
+            'reason' => 'Staff inventory request',
+        ]);
+
+        $response->assertRedirect(route('stock-adjustments.create'));
+        $response->assertSessionHasErrors('current_warehouse_id');
+        $this->assertDatabaseMissing('stock_adjustments', [
+            'serial_number' => 'STAFF-REQUEST-001',
+        ]);
+        $this->assertDatabaseCount('devices', 0);
+    }
+
+    public function test_staff_can_submit_an_increase_with_a_warehouse(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff']);
+        $product = Product::create([
+            'model_name' => 'STAFF-VALID-ROUTER',
+            'brand' => 'Test Brand',
+            'type' => 'Router',
+        ]);
+        $warehouse = Warehouse::create([
+            'name' => 'Staff Request Warehouse',
+            'location' => 'Dhaka',
+        ]);
+
+        $response = $this->actingAs($staff)->post(route('stock-adjustments.store'), [
+            'adjustment_type' => 'increase',
+            'product_id' => $product->id,
+            'serial_number' => 'STAFF-VALID-001',
+            'condition' => 'new',
+            'current_warehouse_id' => $warehouse->id,
+            'adjustment_date' => now()->toDateString(),
+            'reason' => 'Staff inventory request',
+        ]);
+
+        $response->assertRedirect(route('stock-adjustments.index'));
+        $this->assertDatabaseHas('stock_adjustments', [
+            'product_id' => $product->id,
+            'serial_number' => 'STAFF-VALID-001',
+            'current_warehouse_id' => $warehouse->id,
+            'adjustment_type' => 'increase',
+            'approval_status' => 'pending',
+        ]);
+        $this->assertDatabaseCount('devices', 0);
+    }
+
     public function test_admin_can_approve_increase_stock_adjustment(): void
     {
         $admin = User::factory()->create();
@@ -25,13 +85,18 @@ class StockAdjustmentApprovalTest extends TestCase
             'type' => 'Router',
         ]);
 
+        $warehouse = Warehouse::create([
+            'name' => 'Approval Test Warehouse',
+            'location' => 'Dhaka',
+        ]);
+
         $adjustment = StockAdjustment::create([
             'device_id' => null,
             'product_id' => $product->id,
             'serial_number' => 'APPROVAL-TEST-001',
             'mac_address' => null,
             'condition' => 'new',
-            'current_warehouse_id' => null,
+            'current_warehouse_id' => $warehouse->id,
             'adjustment_type' => 'increase',
             'adjustment_date' => now()->toDateString(),
             'reason' => 'New router received',
@@ -55,6 +120,7 @@ class StockAdjustmentApprovalTest extends TestCase
             'product_id' => $product->id,
             'serial_number' => 'APPROVAL-TEST-001',
             'status' => 'in_stock',
+            'current_warehouse_id' => $warehouse->id,
         ]);
 
         $adjustment->refresh();
@@ -67,6 +133,43 @@ class StockAdjustmentApprovalTest extends TestCase
             'Approved by admin',
             $adjustment->approval_remarks
         );
+    }
+
+    public function test_admin_cannot_approve_legacy_increase_without_a_warehouse(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $product = Product::create([
+            'model_name' => 'LEGACY-NULL-WAREHOUSE-ROUTER',
+            'brand' => 'Test Brand',
+            'type' => 'Router',
+        ]);
+        $adjustment = StockAdjustment::create([
+            'device_id' => null,
+            'product_id' => $product->id,
+            'serial_number' => 'LEGACY-NULL-WAREHOUSE-001',
+            'condition' => 'new',
+            'current_warehouse_id' => null,
+            'adjustment_type' => 'increase',
+            'adjustment_date' => now()->toDateString(),
+            'reason' => 'Legacy pending increase',
+            'approval_status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($admin)->from(route('stock-adjustments.index'))->post(
+            route('stock-adjustments.approve', $adjustment),
+            ['approval_remarks' => 'Approve legacy request']
+        );
+
+        $response->assertRedirect(route('stock-adjustments.index'));
+        $response->assertSessionHasErrors('current_warehouse_id');
+        $this->assertDatabaseHas('stock_adjustments', [
+            'id' => $adjustment->id,
+            'approval_status' => 'pending',
+            'device_id' => null,
+        ]);
+        $this->assertDatabaseMissing('devices', [
+            'serial_number' => 'LEGACY-NULL-WAREHOUSE-001',
+        ]);
     }
 
     public function test_admin_can_approve_decrease_stock_adjustment(): void
@@ -116,6 +219,88 @@ class StockAdjustmentApprovalTest extends TestCase
         $this->assertSame('approved', $adjustment->approval_status);
         $this->assertSame($admin->id, $adjustment->approved_by);
         $this->assertNotNull($adjustment->approved_at);
+    }
+
+    public function test_duplicate_pending_decrease_requests_for_a_device_are_prevented(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff']);
+        $product = Product::create([
+            'model_name' => 'DUPLICATE-DECREASE-ROUTER',
+            'brand' => 'Test Brand',
+            'type' => 'Router',
+        ]);
+        $device = Device::create([
+            'product_id' => $product->id,
+            'serial_number' => 'DUPLICATE-DECREASE-001',
+            'condition' => 'new',
+            'status' => 'in_stock',
+        ]);
+        $payload = [
+            'adjustment_type' => 'decrease',
+            'device_id' => $device->id,
+            'adjustment_date' => now()->toDateString(),
+            'reason' => 'Duplicate decrease test',
+        ];
+
+        $this->actingAs($staff)->post(route('stock-adjustments.store'), $payload)
+            ->assertRedirect(route('stock-adjustments.index'));
+        $this->from(route('stock-adjustments.create'))
+            ->post(route('stock-adjustments.store'), $payload)
+            ->assertRedirect(route('stock-adjustments.create'))
+            ->assertSessionHasErrors('device_id');
+
+        $this->assertDatabaseCount('stock_adjustments', 1);
+        $this->assertDatabaseHas('devices', [
+            'id' => $device->id,
+            'status' => 'in_stock',
+        ]);
+    }
+
+    public function test_decrease_can_be_submitted_again_after_previous_request_is_rejected(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $staff = User::factory()->create(['role' => 'staff']);
+        $product = Product::create([
+            'model_name' => 'REJECTED-DECREASE-ROUTER',
+            'brand' => 'Test Brand',
+            'type' => 'Router',
+        ]);
+        $device = Device::create([
+            'product_id' => $product->id,
+            'serial_number' => 'REJECTED-DECREASE-001',
+            'condition' => 'new',
+            'status' => 'in_stock',
+        ]);
+        $first = StockAdjustment::create([
+            'device_id' => $device->id,
+            'adjustment_type' => 'decrease',
+            'adjustment_date' => now()->toDateString(),
+            'reason' => 'First decrease request',
+            'approval_status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)->post(route('stock-adjustments.reject', $first), [
+            'approval_remarks' => 'Request rejected',
+        ])->assertRedirect(route('stock-adjustments.index'));
+
+        $this->actingAs($staff)->post(route('stock-adjustments.store'), [
+            'adjustment_type' => 'decrease',
+            'device_id' => $device->id,
+            'adjustment_date' => now()->toDateString(),
+            'reason' => 'Resubmitted after rejection',
+        ])->assertRedirect(route('stock-adjustments.index'));
+
+        $this->assertDatabaseCount('stock_adjustments', 2);
+        $this->assertDatabaseHas('stock_adjustments', [
+            'id' => $first->id,
+            'approval_status' => 'rejected',
+        ]);
+        $this->assertDatabaseHas('stock_adjustments', [
+            'device_id' => $device->id,
+            'adjustment_type' => 'decrease',
+            'approval_status' => 'pending',
+            'reason' => 'Resubmitted after rejection',
+        ]);
     }
 
     public function test_staff_cannot_approve_stock_adjustment(): void
@@ -169,13 +354,18 @@ class StockAdjustmentApprovalTest extends TestCase
             'type' => 'Router',
         ]);
 
+        $warehouse = Warehouse::create([
+            'name' => 'Duplicate Approval Warehouse',
+            'location' => 'Dhaka',
+        ]);
+
         $adjustment = StockAdjustment::create([
             'device_id' => null,
             'product_id' => $product->id,
             'serial_number' => 'DUPLICATE-TEST-001',
             'mac_address' => null,
             'condition' => 'new',
-            'current_warehouse_id' => null,
+            'current_warehouse_id' => $warehouse->id,
             'adjustment_type' => 'increase',
             'adjustment_date' => now()->toDateString(),
             'reason' => 'New router received',

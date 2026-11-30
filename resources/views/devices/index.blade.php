@@ -13,10 +13,12 @@
       </p>
     </div>
 
+    @if (auth()->user()->isAdmin())
     <a href="{{ route('devices.create') }}" class="btn btn-primary px-4">
       <i class="bi bi-plus-circle me-1"></i>
       Add New Device
     </a>
+    @endif
   </div>
 
   {{-- SUCCESS / ERROR MESSAGES --}}
@@ -367,6 +369,7 @@
                     View
                   </a>
 
+                  @if (auth()->user()->isAdmin())
                   <a
                     href="{{ route('devices.edit', $device->id) }}"
                     class="device-action action-edit"
@@ -389,6 +392,7 @@
                     </button>
 
                   </form>
+                  @endif
 
                 </div>
               </td>

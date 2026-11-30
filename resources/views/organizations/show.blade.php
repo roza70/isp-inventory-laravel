@@ -19,11 +19,13 @@
                 <i class="bi bi-arrow-left me-1"></i> Back
             </a>
 
+            @if (auth()->user()->isAdmin())
             <a href="{{ route('organizations.edit', $organization->id) }}"
                class="btn btn-primary px-3">
                 <i class="bi bi-pencil-square me-1"></i>
                 Edit Organization
             </a>
+            @endif
         </div>
     </div>
 

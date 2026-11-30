@@ -25,7 +25,7 @@ Route::get('/', function () {
 
 // Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
+    ->middleware('auth')
     ->name('dashboard');
 
 // All authenticated routes
@@ -34,17 +34,26 @@ Route::middleware('auth')->group(function () {
     // Company information
     Route::get('/hello-isp', [HelloIspController::class, 'index']);
 
-    // Products
-    Route::resource('products', ProductController::class);
+    // Admin-only master-data and direct device mutations. Register these before
+    // the read routes so static create paths take precedence over {model} routes.
+    Route::middleware('admin')->group(function () {
+        Route::resource('products', ProductController::class)->except(['index', 'show']);
+        Route::resource('organizations', OrganizationController::class)->except(['index', 'show']);
+        Route::resource('warehouses', WarehouseController::class)->except(['index', 'show']);
+        Route::resource('devices', DeviceController::class)->except(['index', 'show']);
 
-    // Organizations
-    Route::resource('organizations', OrganizationController::class);
+        Route::get('/wastages/create', [WastageController::class, 'create'])
+            ->name('wastages.create');
 
-    // Warehouses
-    Route::resource('warehouses', WarehouseController::class);
+        Route::post('/wastages', [WastageController::class, 'store'])
+            ->name('wastages.store');
+    });
 
-    // Devices
-    Route::resource('devices', DeviceController::class);
+    // Read-only master-data views remain available to Staff for operational lookup.
+    Route::resource('products', ProductController::class)->only(['index', 'show']);
+    Route::resource('organizations', OrganizationController::class)->only(['index', 'show']);
+    Route::resource('warehouses', WarehouseController::class)->only(['index', 'show']);
+    Route::resource('devices', DeviceController::class)->only(['index', 'show']);
 
     // Usage information
     Route::get('/usage-infos/create', [UsageInfoController::class, 'create'])
@@ -117,7 +126,7 @@ Route::middleware('auth')->group(function () {
 
     // Wastages
     Route::resource('wastages', WastageController::class)
-        ->only(['index', 'create', 'store']);
+        ->only(['index']);
 
     // Reports
     Route::get('/reports/available-stock', [ReportsController::class, 'availableStock'])

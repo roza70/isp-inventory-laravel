@@ -14,11 +14,13 @@
             </p>
         </div>
 
+        @if (auth()->user()->isAdmin())
         <a href="{{ route('organizations.create') }}"
            class="btn btn-primary px-4 py-2">
             <i class="bi bi-plus-lg me-2"></i>
             Add Organization
         </a>
+        @endif
     </div>
 
     {{-- Success Message --}}
@@ -233,6 +235,7 @@
 
                                         </a>
 
+                                        @if (auth()->user()->isAdmin())
                                         {{-- Edit --}}
                                         <a href="{{ route('organizations.edit', $organization->id) }}"
                                            class="btn btn-sm btn-outline-warning"
@@ -261,6 +264,7 @@
                                             </button>
 
                                         </form>
+                                        @endif
 
                                     </div>
 
@@ -285,6 +289,7 @@
                                         Try another search or add a new organization.
                                     </p>
 
+                                    @if (auth()->user()->isAdmin())
                                     <a href="{{ route('organizations.create') }}"
                                        class="btn btn-primary btn-sm">
 
@@ -292,6 +297,7 @@
                                         Add Organization
 
                                     </a>
+                                    @endif
 
                                 </td>
                             </tr>

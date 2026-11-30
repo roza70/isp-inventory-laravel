@@ -18,9 +18,11 @@
         <i class="bi bi-arrow-left me-1"></i> Back to Devices
       </a>
 
+      @if (auth()->user()->isAdmin())
       <a href="{{ route('devices.edit', $device->id) }}" class="btn btn-primary">
         <i class="bi bi-pencil-square me-1"></i> Edit Device
       </a>
+      @endif
     </div>
   </div>
 
@@ -109,10 +111,12 @@
           Back
         </a>
 
+        @if (auth()->user()->isAdmin())
         <a href="{{ route('devices.edit', $device->id) }}" class="btn btn-primary px-4">
           <i class="bi bi-pencil-square me-1"></i>
           Edit Device
         </a>
+        @endif
       </div>
 
     </div>

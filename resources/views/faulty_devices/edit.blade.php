@@ -89,10 +89,12 @@
                                 {{ old('resolution_status', $faultyDevice->resolution_status) == 'repaired' ? 'selected' : '' }}>
                                 Repaired
                             </option>
+                            @if (auth()->user()->isAdmin())
                             <option value="written_off"
                                 {{ old('resolution_status', $faultyDevice->resolution_status) == 'written_off' ? 'selected' : '' }}>
                                 Written Off
                             </option>
+                            @endif
                         </select>
                         @error('resolution_status')
                             <div class="invalid-feedback">{{ $message }}</div>

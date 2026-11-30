@@ -188,6 +188,8 @@ class FaultyDeviceTest extends TestCase
         $faultyDevice = FaultyDevice::where('device_id', $device->id)
             ->firstOrFail();
 
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
         $response = $this->put(
             route('faulty-devices.update', $faultyDevice),
             [
@@ -206,6 +208,39 @@ class FaultyDeviceTest extends TestCase
         $this->assertDatabaseHas('devices', [
             'id' => $device->id,
             'status' => 'written_off',
+            'current_warehouse_id' => null,
+        ]);
+    }
+
+    public function test_staff_cannot_write_off_faulty_device(): void
+    {
+        $device = $this->createInventory();
+
+        $this->post(route('faulty-devices.store'), [
+            'device_id' => $device->id,
+            'fault_date' => '2026-11-24',
+            'fault_description' => 'Router damaged beyond repair',
+        ])->assertRedirect(route('faulty-devices.index'));
+
+        $faultyDevice = FaultyDevice::where('device_id', $device->id)->firstOrFail();
+
+        $this->get(route('faulty-devices.edit', $faultyDevice))
+            ->assertOk()
+            ->assertSee('Repaired')
+            ->assertDontSee('Written Off');
+
+        $this->put(route('faulty-devices.update', $faultyDevice), [
+            'resolution_status' => 'written_off',
+            'remarks' => 'Staff write-off attempt',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('faulty_devices', [
+            'id' => $faultyDevice->id,
+            'resolution_status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('devices', [
+            'id' => $device->id,
+            'status' => 'faulty',
             'current_warehouse_id' => null,
         ]);
     }
@@ -244,7 +279,7 @@ class FaultyDeviceTest extends TestCase
             ]
         );
 
-        $response->assertSessionHasErrors('resolution_status');
+        $response->assertForbidden();
 
         $this->assertDatabaseHas('faulty_devices', [
             'id' => $faultyDevice->id,

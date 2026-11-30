@@ -13,11 +13,13 @@
             </p>
         </div>
 
+        @if (auth()->user()->isAdmin())
         <a href="{{ route('products.create') }}"
             class="btn btn-primary px-4 py-2 isp-add-product-btn">
             <i class="bi bi-plus-lg me-2"></i>
             Add New Product
         </a>
+        @endif
     </div>
 
     {{-- Success Message --}}
@@ -228,6 +230,7 @@
                                         <span class="d-none d-md-inline">View</span>
                                     </a>
 
+                                    @if (auth()->user()->isAdmin())
                                     {{-- Edit --}}
                                     <a href="{{ route('products.edit', $product->id) }}"
                                         class="btn btn-sm btn-outline-warning"
@@ -252,6 +255,7 @@
                                         </button>
 
                                     </form>
+                                    @endif
 
                                 </div>
                             </td>

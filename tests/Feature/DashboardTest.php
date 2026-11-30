@@ -25,6 +25,26 @@ class DashboardTest extends TestCase
         $response->assertRedirect('/login');
     }
 
+    public function test_staff_dashboard_keeps_operational_actions_but_hides_wastage_creation(): void
+    {
+        $staff = User::factory()->unverified()->create(['role' => 'staff']);
+
+        $response = $this->actingAs($staff)->get('/dashboard');
+
+        $response->assertOk()
+            ->assertSee(route('stock-receipts.create'))
+            ->assertSee(route('usage-infos.create'))
+            ->assertSee(route('wastages.index'))
+            ->assertDontSee(route('wastages.create'));
+    }
+
+    public function test_unverified_admin_can_access_dashboard(): void
+    {
+        $admin = User::factory()->unverified()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get('/dashboard')->assertOk();
+    }
+
     public function test_authenticated_user_can_see_inventory_totals(): void
     {
         $user = User::factory()->create();

@@ -122,11 +122,13 @@
           Back
         </a>
 
+        @if (auth()->user()->isAdmin())
         <a href="{{ route('warehouses.edit', $warehouse->id) }}"
           class="btn btn-primary px-3">
           <i class="bi bi-pencil-square me-1"></i>
           Edit Warehouse
         </a>
+        @endif
 
       </div>
 

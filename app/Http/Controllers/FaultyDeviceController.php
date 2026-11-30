@@ -54,6 +54,13 @@ class FaultyDeviceController extends Controller
     // Update faulty device resolution
     public function update(Request $request, FaultyDevice $faultyDevice)
     {
+        if (
+            $request->input('resolution_status') === 'written_off'
+            && ! $request->user()->isAdmin()
+        ) {
+            abort(403, 'Only administrators can write off faulty devices.');
+        }
+
         $validated = $request->validate([
             'resolution_status' => 'required|in:pending,under_repair,repaired,written_off',
             'warehouse_id' => 'required_if:resolution_status,repaired|nullable|exists:warehouses,id',

@@ -23,4 +23,4 @@ RUN a2enmod rewrite headers \
     && sed -ri 's/:80>/:10000>/' /etc/apache2/sites-available/000-default.conf \
     && chown -R www-data:www-data storage bootstrap/cache
 EXPOSE 10000
-CMD ["sh", "-c", "php artisan migrate --force && apache2-foreground"]
+CMD ["sh", "-c", "php artisan migrate --force && php artisan app:create-admin-user && apache2-foreground"]

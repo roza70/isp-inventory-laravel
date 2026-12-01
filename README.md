@@ -1,8 +1,14 @@
 # 🌐 ISP Inventory Management System
 
-### 🏢 Developed for Square Informatix Limited
+### 🏢 Developed for my internship project at Square Informatix Limited
 
 A web-based **ISP Inventory Management System** designed to streamline inventory operations, track individual networking devices, manage stock movements, and maintain accurate inventory records for **Square Informatix Limited**.
+
+## 🚀 Live Demo
+
+🔗 **Live Application:** https://isp-inventory-laravel.onrender.com
+
+> Hosted on Render. The free hosting service may take a little time to respond after periods of inactivity.
 
 ---
 
@@ -90,6 +96,8 @@ Each physical device can be tracked individually using its **Serial Number and/o
 | HTML5 | Web Structure |
 | CSS3 | Styling |
 | JavaScript | Client-side Interactions |
+| Bootstrap 5 | UI Framework |
+| Alpine.js | Client-side Interactions |
 | Laravel Breeze | Authentication |
 | Git & GitHub | Version Control |
 
@@ -146,7 +154,19 @@ php artisan key:generate
 php artisan migrate
 ```
 
-### 7️⃣ Start the Development Server
+### 7️⃣ Install Frontend Dependencies
+
+```bash
+npm install
+```
+
+### 8️⃣ Build Frontend Assets
+
+```bash
+npm run build
+```
+
+### 9️⃣ Start the Development Server
 
 ```bash
 php artisan serve
@@ -175,6 +195,7 @@ The application includes the following major modules:
 - Stock Adjustments
 - Wastage Management
 - User Authentication & Authorization
+- Reports
 
 ---
 
@@ -197,7 +218,8 @@ The application includes the following major modules:
 **Framework:** Laravel 12  
 **Backend Language:** PHP  
 **Database:** MySQL / MariaDB  
-**Repository:** [GitHub Repository](https://github.com/roza70/isp-inventory-laravel)
+**Repository:** [GitHub Repository](https://github.com/roza70/isp-inventory-laravel)  
+**Live Demo:** [ISP Inventory Management System](https://isp-inventory-laravel.onrender.com)
 
 ---
 

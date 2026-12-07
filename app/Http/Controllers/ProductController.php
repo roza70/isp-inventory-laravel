@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\ImageStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
@@ -96,8 +96,10 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validatedData['image_path'] = $request->file('image')->store('products', 'public');
+            $validatedData['image_path'] = $request->file('image')
+                ->store('products', 'cloudinary');
         }
+
         unset($validatedData['image']);
 
         Product::create($validatedData);
@@ -120,8 +122,11 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(Request $request, Product $product)
-    {
+    public function update(
+        Request $request,
+        Product $product,
+        ImageStorageService $imageStorage
+    ) {
         $validatedData = $request->validate([
             'model_name' => 'required|string|max:255',
             'brand' => [
@@ -139,26 +144,37 @@ class ProductController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        if ($request->boolean('remove_image') && $product->image_path) {
-            Storage::disk('public')->delete($product->image_path);
+        $oldImage = $product->image_path;
+
+        if ($request->hasFile('image')) {
+            $newImage = $request->file('image')
+                ->store('products', 'cloudinary');
+
+            $validatedData['image_path'] = $newImage;
+        } elseif ($request->boolean('remove_image')) {
             $validatedData['image_path'] = null;
         }
 
-        if ($request->hasFile('image')) {
-            $oldImage = $product->image_path;
-            $validatedData['image_path'] = $request->file('image')->store('products', 'public');
-            if ($oldImage) Storage::disk('public')->delete($oldImage);
-        }
         unset($validatedData['image']);
 
         $product->update($validatedData);
+
+        // Delete old image only after the database update succeeds.
+        if (
+            $oldImage &&
+            ($request->hasFile('image') || $request->boolean('remove_image'))
+        ) {
+            $imageStorage->delete($oldImage);
+        }
 
         return redirect()->route('products.index')
             ->with('success', 'Product updated successfully!');
     }
 
-    public function destroy(Product $product)
-    {
+    public function destroy(
+        Product $product,
+        ImageStorageService $imageStorage
+    ) {
         if ($product->devices()->exists()) {
             return redirect()->route('products.index')
                 ->with(
@@ -167,8 +183,13 @@ class ProductController extends Controller
                 );
         }
 
+        $oldImage = $product->image_path;
+
         $product->delete();
-        if ($product->image_path) Storage::disk('public')->delete($product->image_path);
+
+        if ($oldImage) {
+            $imageStorage->delete($oldImage);
+        }
 
         return redirect()->route('products.index')
             ->with('success', 'Product deleted successfully!');

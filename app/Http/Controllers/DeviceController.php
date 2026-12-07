@@ -11,7 +11,7 @@ use App\Models\Product;
 use App\Models\Warehouse;
 use App\Models\Organization;
 use App\Services\StockService;
-use Illuminate\Support\Facades\Storage;
+use App\Services\ImageStorageService;
 
 class DeviceController extends Controller
 {
@@ -70,6 +70,7 @@ class DeviceController extends Controller
                 $productQuery->where('type', $request->device_type);
             });
         }
+
         $devices = $query->latest()->get();
 
         // Automatic inventory calculations
@@ -87,6 +88,7 @@ class DeviceController extends Controller
         $products = Product::orderBy('model_name')->get();
         $organizations = Organization::orderBy('name')->get();
         $warehouses = Warehouse::orderBy('name')->get();
+
         $deviceTypes = Product::whereNotNull('type')
             ->where('type', '!=', '')
             ->distinct()
@@ -150,8 +152,10 @@ class DeviceController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $validatedData['image_path'] = $request->file('image')->store('devices', 'public');
+            $validatedData['image_path'] = $request->file('image')
+                ->store('devices', 'cloudinary');
         }
+
         unset($validatedData['image']);
 
         // Status is not accepted from the form.
@@ -193,8 +197,11 @@ class DeviceController extends Controller
     }
 
     // Update an existing device
-    public function update(Request $request, string $id)
-    {
+    public function update(
+        Request $request,
+        string $id,
+        ImageStorageService $imageStorage
+    ) {
         $device = Device::findOrFail($id);
 
         $validatedData = $request->validate([
@@ -224,29 +231,40 @@ class DeviceController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        if ($request->boolean('remove_image') && $device->image_path) {
-            Storage::disk('public')->delete($device->image_path);
+        $oldImage = $device->image_path;
+
+        if ($request->hasFile('image')) {
+            $newImage = $request->file('image')
+                ->store('devices', 'cloudinary');
+
+            $validatedData['image_path'] = $newImage;
+        } elseif ($request->boolean('remove_image')) {
             $validatedData['image_path'] = null;
         }
 
-        if ($request->hasFile('image')) {
-            $oldImage = $device->image_path;
-            $validatedData['image_path'] = $request->file('image')->store('devices', 'public');
-            if ($oldImage) Storage::disk('public')->delete($oldImage);
-        }
         unset($validatedData['image']);
 
         // Status is deliberately excluded.
         // Existing device status remains unchanged.
         $device->update($validatedData);
 
+        // Delete old image only after the database update succeeds.
+        if (
+            $oldImage &&
+            ($request->hasFile('image') || $request->boolean('remove_image'))
+        ) {
+            $imageStorage->delete($oldImage);
+        }
+
         return redirect()->route('devices.index')
             ->with('success', 'Device updated successfully!');
     }
 
     // Delete a device safely
-    public function destroy(string $id)
-    {
+    public function destroy(
+        string $id,
+        ImageStorageService $imageStorage
+    ) {
         $device = Device::findOrFail($id);
 
         // Check whether the device has inventory history
@@ -267,9 +285,14 @@ class DeviceController extends Controller
                 );
         }
 
+        $oldImage = $device->image_path;
+
         try {
             $device->delete();
-            if ($device->image_path) Storage::disk('public')->delete($device->image_path);
+
+            if ($oldImage) {
+                $imageStorage->delete($oldImage);
+            }
         } catch (QueryException $exception) {
             return redirect()->route('devices.index')
                 ->with(
@@ -282,5 +305,3 @@ class DeviceController extends Controller
             ->with('success', 'Device deleted successfully!');
     }
 }
-
-

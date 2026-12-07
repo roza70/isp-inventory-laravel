@@ -41,10 +41,11 @@
 
     <div class="card-body p-4">
 
-      <form action="{{ route('devices.store') }}" method="POST">
+      <form action="{{ route('devices.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
         <div class="row g-4">
+          <x-image-upload label="Individual device image" />
 
           {{-- Product --}}
           <div class="col-md-6">

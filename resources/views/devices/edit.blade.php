@@ -42,12 +42,13 @@
 
     <div class="card-body p-4">
 
-      <form action="{{ route('devices.update', $device->id) }}" method="POST">
+      <form action="{{ route('devices.update', $device->id) }}" method="POST" enctype="multipart/form-data">
 
         @csrf
         @method('PUT')
 
         <div class="row g-4">
+          <x-image-upload :current-url="$device->image_url" :removable="(bool) $device->image_path" label="Individual device image" />
 
           {{-- Product --}}
           <div class="col-md-6">

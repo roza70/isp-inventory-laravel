@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 use App\Models\FaultyDevice;
 
 
@@ -20,11 +21,23 @@ class Device extends Model
         'status',
         'current_warehouse_id',
         'remarks',
+        'image_path',
     ];
 
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function getImageUrlAttribute(): string
+    {
+        foreach ([$this->image_path, $this->product?->image_path] as $path) {
+            if ($path && Storage::disk('public')->exists($path)) {
+                return Storage::disk('public')->url($path);
+            }
+        }
+
+        return asset('images/device-placeholder.svg');
     }
 
     public function warehouse(): BelongsTo

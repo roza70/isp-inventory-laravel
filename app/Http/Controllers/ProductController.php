@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
@@ -91,7 +92,13 @@ class ProductController extends Controller
                 ),
             ],
             'type' => 'required|string|max:255',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+
+        if ($request->hasFile('image')) {
+            $validatedData['image_path'] = $request->file('image')->store('products', 'public');
+        }
+        unset($validatedData['image']);
 
         Product::create($validatedData);
 
@@ -129,7 +136,20 @@ class ProductController extends Controller
                 )->ignore($product->id),
             ],
             'type' => 'required|string|max:255',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+
+        if ($request->boolean('remove_image') && $product->image_path) {
+            Storage::disk('public')->delete($product->image_path);
+            $validatedData['image_path'] = null;
+        }
+
+        if ($request->hasFile('image')) {
+            $oldImage = $product->image_path;
+            $validatedData['image_path'] = $request->file('image')->store('products', 'public');
+            if ($oldImage) Storage::disk('public')->delete($oldImage);
+        }
+        unset($validatedData['image']);
 
         $product->update($validatedData);
 
@@ -148,6 +168,7 @@ class ProductController extends Controller
         }
 
         $product->delete();
+        if ($product->image_path) Storage::disk('public')->delete($product->image_path);
 
         return redirect()->route('products.index')
             ->with('success', 'Product deleted successfully!');

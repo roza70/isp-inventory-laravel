@@ -186,6 +186,7 @@
                     <thead class="table-light">
                         <tr>
                             <th class="py-3">SL</th>
+                            <th class="py-3">Image</th>
                             <th class="py-3">Brand</th>
                             <th class="py-3">Model Name</th>
                             <th class="py-3">Device Type</th>
@@ -202,6 +203,8 @@
                             <td class="text-muted">
                                 {{ $products->firstItem() + $index }}
                             </td>
+
+                            <td><img src="{{ $product->image_url }}" alt="{{ $product->model_name }}" class="device-table-image"></td>
 
                             <td class="fw-semibold">
                                 {{ $product->brand }}
@@ -265,7 +268,7 @@
                         @empty
 
                         <tr>
-                            <td colspan="5" class="text-center py-5">
+                            <td colspan="6" class="text-center py-5">
 
                                 <i class="bi bi-search text-muted fs-1"></i>
 

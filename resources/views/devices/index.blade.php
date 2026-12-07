@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('content')
 
@@ -204,6 +204,7 @@
     <div class="card-body p-4">
 
       <form action="{{ route('devices.index') }}" method="GET">
+        <input type="hidden" name="view" value="{{ request('view', 'table') }}">
 
         <div class="row g-3">
 
@@ -218,6 +219,17 @@
           </div>
 
           <div class="col-md-6 col-xl-3">
+            <label class="form-label">Device Type</label>
+            <select name="device_type" class="form-select">
+              <option value="">All Device Types</option>
+              @foreach($deviceTypes as $type)
+                <option value="{{ $type }}" @selected(request('device_type') === $type)>
+                  {{ $type }}
+                </option>
+              @endforeach
+            </select>
+          </div>
+          <div class="col-md-6 col-xl-3">
             <label class="form-label">Serial Number</label>
             <input
               type="text"
@@ -225,6 +237,21 @@
               class="form-control"
               value="{{ request('serial_number') }}"
               placeholder="Enter serial number">
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label class="form-label">MAC Address</label>
+            <input type="text" name="mac_address" class="form-control" value="{{ request('mac_address') }}" placeholder="Enter MAC address">
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label class="form-label">Condition</label>
+            <select name="condition" class="form-select"><option value="">All Conditions</option><option value="new" @selected(request('condition') === 'new')>New</option><option value="old" @selected(request('condition') === 'old')>Old</option></select>
+          </div>
+
+          <div class="col-md-6 col-xl-3">
+            <label class="form-label">Warehouse</label>
+            <select name="warehouse_id" class="form-select"><option value="">All Warehouses</option>@foreach($warehouses as $warehouse)<option value="{{ $warehouse->id }}" @selected(request('warehouse_id') == $warehouse->id)>{{ $warehouse->name }}</option>@endforeach</select>
           </div>
 
           <div class="col-md-6 col-xl-3">
@@ -285,6 +312,10 @@
           </small>
         </div>
 
+        <div class="btn-group" role="group" aria-label="Device view">
+          <a href="{{ route('devices.index', request()->except('view') + ['view' => 'table']) }}" class="btn btn-sm {{ request('view', 'table') === 'table' ? 'btn-primary' : 'btn-outline-primary' }}"><i class="bi bi-list-ul me-1"></i>Table</a>
+          <a href="{{ route('devices.index', request()->except('view') + ['view' => 'cards']) }}" class="btn btn-sm {{ request('view') === 'cards' ? 'btn-primary' : 'btn-outline-primary' }}"><i class="bi bi-grid me-1"></i>Cards</a>
+        </div>
         <span class="badge bg-primary-subtle text-primary px-3 py-2">
           <i class="bi bi-hdd-stack me-1"></i>
           Device Inventory
@@ -294,6 +325,34 @@
 
     <div class="card-body p-0">
 
+      @if(request('view') === 'cards')
+      <div class="row g-3 p-3">
+        @forelse($devices as $device)
+        @php
+          $cardStatusClass = match($device->status) {
+            'in_stock' => 'status-stock', 'in_use' => 'status-use', 'faulty' => 'status-faulty',
+            'written_off' => 'status-written', 'wasted' => 'status-wasted', default => 'status-default',
+          };
+        @endphp
+        <div class="col-12 col-md-6 col-xl-4">
+          <article class="device-grid-card h-100">
+            <img src="{{ $device->image_url }}" alt="{{ $device->product->model_name }}" class="device-grid-image">
+            <div class="p-3">
+              <div class="d-flex justify-content-between gap-2 mb-2"><h6 class="fw-bold mb-0">{{ $device->product->model_name }}</h6><span class="condition-badge">{{ ucfirst($device->condition) }}</span></div>
+              <div class="small text-muted mb-2">Device Type: <span class="fw-semibold">{{ $device->product->type ?? 'N/A' }}</span></div>
+              <div class="small text-muted device-identifiers"><div>Serial: <span>{{ $device->serial_number ?? 'N/A' }}</span></div><div>MAC: <span>{{ $device->mac_address ?? 'N/A' }}</span></div></div>
+              <div class="d-flex justify-content-between align-items-center mt-3"><span>{{ $device->warehouse->name ?? 'Not Assigned' }}</span><span class="device-status-badge {{ $cardStatusClass }}">{{ ucfirst(str_replace('_', ' ', $device->status)) }}</span></div>
+              <div class="d-flex flex-wrap gap-2 mt-3">
+                <a href="{{ route('devices.show', $device) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>Details</a>
+                @if(auth()->user()->isAdmin())<a href="{{ route('devices.edit', $device) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a><form action="{{ route('devices.destroy', $device) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this device?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button></form>@endif
+              </div>
+            </div>
+          </article>
+        </div>
+        @empty<div class="col-12 text-center py-5 text-muted">No devices found.</div>@endforelse
+      </div>
+      @else
+
       <div class="table-responsive">
 
         <table class="table isp-devices-table">
@@ -301,7 +360,9 @@
           <thead>
             <tr>
               <th>SL</th>
+              <th>Image</th>
               <th>Product</th>
+              <th>Device Type</th>
               <th>Serial Number</th>
               <th>MAC Address</th>
               <th>Condition</th>
@@ -319,16 +380,22 @@
 
               <td>{{ $loop->iteration }}</td>
 
+              <td><img src="{{ $device->image_url }}" alt="{{ $device->product->model_name }}" class="device-table-image"></td>
+
               <td class="fw-semibold">
                 {{ $device->product->model_name }}
               </td>
 
               <td>
-                {{ $device->serial_number ?? 'N/A' }}
+                <span class="badge bg-light text-dark border">{{ $device->product->type ?? 'N/A' }}</span>
               </td>
 
               <td>
-                {{ $device->mac_address ?? 'N/A' }}
+                <span class="device-identifier">{{ $device->serial_number ?? 'N/A' }}</span>
+              </td>
+
+              <td>
+                <span class="device-identifier">{{ $device->mac_address ?? 'N/A' }}</span>
               </td>
 
               <td>
@@ -402,7 +469,7 @@
             @empty
 
             <tr>
-              <td colspan="8" class="text-center py-5">
+              <td colspan="10" class="text-center py-5">
                 <i class="bi bi-hdd-stack text-muted fs-2 d-block mb-2"></i>
                 <span class="text-muted">No devices found.</span>
               </td>
@@ -415,6 +482,7 @@
         </table>
 
       </div>
+      @endif
 
     </div>
 
@@ -423,3 +491,7 @@
 </div>
 
 @endsection
+
+
+
+

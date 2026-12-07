@@ -45,10 +45,11 @@
                     </ul>
                 </div>
             @endif
-            <form action="{{ route('products.update', $product->id) }}" method="POST">
+            <form action="{{ route('products.update', $product->id) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <div class="row g-4">
+                    <x-image-upload :current-url="$product->image_url" :removable="(bool) $product->image_path" />
                     {{-- Model Name --}}
                     <div class="col-md-6">
                         <label for="model_name" class="form-label fw-semibold">

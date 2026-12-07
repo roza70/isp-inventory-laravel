@@ -45,9 +45,10 @@
                     </ul>
                 </div>
             @endif
-            <form action="{{ route('products.store') }}" method="POST">
+            <form action="{{ route('products.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="row g-4">
+                    <x-image-upload />
                     {{-- Model Name --}}
                     <div class="col-md-6">
                         <label for="model_name" class="form-label fw-semibold">

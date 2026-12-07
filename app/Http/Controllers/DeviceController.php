@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Warehouse;
 use App\Models\Organization;
 use App\Services\StockService;
+use Illuminate\Support\Facades\Storage;
 
 class DeviceController extends Controller
 {
@@ -39,9 +40,21 @@ class DeviceController extends Controller
             );
         }
 
+        if ($request->filled('mac_address')) {
+            $query->where('mac_address', 'like', '%' . $request->mac_address . '%');
+        }
+
         // Filter by device status
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+
+        if ($request->filled('condition')) {
+            $query->where('condition', $request->condition);
+        }
+
+        if ($request->filled('warehouse_id')) {
+            $query->where('current_warehouse_id', $request->warehouse_id);
         }
 
         // Filter by organization through usage records
@@ -51,6 +64,12 @@ class DeviceController extends Controller
             });
         }
 
+        // Filter by device type through related product
+        if ($request->filled('device_type')) {
+            $query->whereHas('product', function ($productQuery) use ($request) {
+                $productQuery->where('type', $request->device_type);
+            });
+        }
         $devices = $query->latest()->get();
 
         // Automatic inventory calculations
@@ -67,6 +86,12 @@ class DeviceController extends Controller
         // Dropdown data
         $products = Product::orderBy('model_name')->get();
         $organizations = Organization::orderBy('name')->get();
+        $warehouses = Warehouse::orderBy('name')->get();
+        $deviceTypes = Product::whereNotNull('type')
+            ->where('type', '!=', '')
+            ->distinct()
+            ->orderBy('type')
+            ->pluck('type');
 
         return view('devices.index', compact(
             'devices',
@@ -78,7 +103,9 @@ class DeviceController extends Controller
             'oldDevices',
             'stockSummary',
             'products',
-            'organizations'
+            'organizations',
+            'warehouses',
+            'deviceTypes'
         ));
     }
 
@@ -90,7 +117,7 @@ class DeviceController extends Controller
 
         return view('devices.create', [
             'products' => $products,
-            'warehouses' => $warehouses
+            'warehouses' => $warehouses,
         ]);
     }
 
@@ -119,7 +146,13 @@ class DeviceController extends Controller
             'condition' => 'required|in:new,old',
             'current_warehouse_id' => 'nullable|exists:warehouses,id',
             'remarks' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+
+        if ($request->hasFile('image')) {
+            $validatedData['image_path'] = $request->file('image')->store('devices', 'public');
+        }
+        unset($validatedData['image']);
 
         // Status is not accepted from the form.
         // Database default automatically sets it to in_stock.
@@ -132,7 +165,12 @@ class DeviceController extends Controller
     // Display a specific device
     public function show(string $id)
     {
-        $device = Device::with(['product', 'warehouse'])
+        $device = Device::with([
+            'product',
+            'warehouse',
+            'usageInfos.organization',
+            'routerTransactions.organization',
+        ])
             ->findOrFail($id);
 
         return view('devices.show', [
@@ -150,7 +188,7 @@ class DeviceController extends Controller
         return view('devices.edit', [
             'device' => $device,
             'products' => $products,
-            'warehouses' => $warehouses
+            'warehouses' => $warehouses,
         ]);
     }
 
@@ -183,7 +221,20 @@ class DeviceController extends Controller
             'condition' => 'required|in:new,old',
             'current_warehouse_id' => 'nullable|exists:warehouses,id',
             'remarks' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+
+        if ($request->boolean('remove_image') && $device->image_path) {
+            Storage::disk('public')->delete($device->image_path);
+            $validatedData['image_path'] = null;
+        }
+
+        if ($request->hasFile('image')) {
+            $oldImage = $device->image_path;
+            $validatedData['image_path'] = $request->file('image')->store('devices', 'public');
+            if ($oldImage) Storage::disk('public')->delete($oldImage);
+        }
+        unset($validatedData['image']);
 
         // Status is deliberately excluded.
         // Existing device status remains unchanged.
@@ -218,6 +269,7 @@ class DeviceController extends Controller
 
         try {
             $device->delete();
+            if ($device->image_path) Storage::disk('public')->delete($device->image_path);
         } catch (QueryException $exception) {
             return redirect()->route('devices.index')
                 ->with(
@@ -230,3 +282,5 @@ class DeviceController extends Controller
             ->with('success', 'Device deleted successfully!');
     }
 }
+
+

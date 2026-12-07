@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
@@ -14,6 +15,14 @@ class Product extends Model
     protected $fillable = [
         'model_name',
         'brand',
-        'type'
+        'type',
+        'image_path',
     ];
+
+    public function getImageUrlAttribute(): string
+    {
+        return $this->image_path && Storage::disk('public')->exists($this->image_path)
+            ? Storage::disk('public')->url($this->image_path)
+            : asset('images/device-placeholder.svg');
+    }
 }

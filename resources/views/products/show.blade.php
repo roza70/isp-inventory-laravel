@@ -36,6 +36,8 @@
 
             <div class="row g-4">
 
+                <div class="col-12"><img src="{{ $product->image_url }}" alt="{{ $product->model_name }}" class="device-detail-image"></div>
+
                 <div class="col-md-6">
                     <label class="text-muted small mb-2">Product Model Name</label>
                     <h5 class="fw-semibold">{{ $product->model_name }}</h5>

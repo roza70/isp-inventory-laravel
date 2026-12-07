@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('content')
 
@@ -40,6 +40,8 @@
 
       <div class="row g-4">
 
+        <div class="col-12"><img src="{{ $device->image_url }}" alt="{{ $device->product->model_name }}" class="device-detail-image"></div>
+
         {{-- Product --}}
         <div class="col-md-6">
           <label class="text-muted small fw-semibold">PRODUCT</label>
@@ -48,6 +50,13 @@
           </div>
         </div>
 
+        {{-- Device Type --}}
+        <div class="col-md-6">
+          <label class="text-muted small fw-semibold">DEVICE TYPE</label>
+          <div class="fw-semibold mt-1">
+            {{ $device->product->type ?? 'N/A' }}
+          </div>
+        </div>
         {{-- Condition --}}
         <div class="col-md-6">
           <label class="text-muted small fw-semibold">CONDITION</label>
@@ -104,6 +113,28 @@
       </div>
 
       <hr class="my-4">
+      <h6 class="fw-bold mb-3">Usage history</h6>
+      @forelse($device->usageInfos as $usage)
+        <div class="border rounded p-3 mb-2">
+          <div class="d-flex flex-wrap justify-content-between gap-2"><strong>{{ $usage->organization->name }}</strong><span class="text-muted">Issued {{ $usage->issue_date?->format('M j, Y') ?? 'N/A' }}{{ $usage->return_date ? ' | Returned '.$usage->return_date->format('M j, Y') : ' | Active' }}</span></div>
+          @if($usage->remarks)<div class="small text-muted mt-1">{{ $usage->remarks }}</div>@endif
+        </div>
+      @empty
+        <p class="text-muted">No usage history.</p>
+      @endforelse
+
+      <hr class="my-4">
+      <h6 class="fw-bold mb-3">Router transactions</h6>
+      @forelse($device->routerTransactions as $transaction)
+        <div class="border rounded p-3 mb-2 d-flex flex-wrap justify-content-between gap-2">
+          <strong>{{ $transaction->organization->name }}</strong>
+          <span class="text-muted">{{ ucfirst($transaction->status) }} Â· {{ \Illuminate\Support\Carbon::parse($transaction->delivery_date)->format('M j, Y') }}</span>
+        </div>
+      @empty
+        <p class="text-muted">No router transactions.</p>
+      @endforelse
+
+      <hr class="my-4">
 
       {{-- Actions --}}
       <div class="d-flex flex-wrap justify-content-end gap-2">
@@ -125,3 +156,4 @@
 </div>
 
 @endsection
+

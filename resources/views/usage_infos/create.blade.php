@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('content')
@@ -13,7 +14,7 @@
             <div>
                 <div class="usage-eyebrow">DEVICE MANAGEMENT</div>
                 <h2>Issue Device</h2>
-                <p>Assign an inventory device to an organization and keep a record of the issue.</p>
+                <p>Assign an inventory device to an organization and record who receives it.</p>
             </div>
         </div>
 
@@ -169,6 +170,96 @@
                             <div class="usage-field-hint">
                                 <i class="bi bi-calendar3"></i>
                                 Date the device is handed over.
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                {{-- Receiver Information --}}
+                <div class="usage-form-section">
+                    <div class="usage-section-title">
+                        <i class="bi bi-person-badge"></i>
+                        Receiver Information
+                    </div>
+
+                    <div class="usage-form-grid">
+
+                        {{-- Receiver Name --}}
+                        <div class="usage-field">
+                            <label for="received_by">
+                                Received By <span class="usage-star">*</span>
+                            </label>
+
+                            <input
+                                type="text"
+                                name="received_by"
+                                id="received_by"
+                                value="{{ old('received_by') }}"
+                                placeholder="Enter receiver's full name"
+                                class="@error('received_by') usage-input-error @enderror"
+                                maxlength="255"
+                                required>
+
+                            @error('received_by')
+                                <div class="usage-error-message">{{ $message }}</div>
+                            @enderror
+
+                            <div class="usage-field-hint">
+                                <i class="bi bi-person"></i>
+                                Name of the person receiving the device.
+                            </div>
+                        </div>
+
+                        {{-- Designation --}}
+                        <div class="usage-field">
+                            <label for="received_by_designation">
+                                Designation
+                                <span class="usage-optional-label">Optional</span>
+                            </label>
+
+                            <input
+                                type="text"
+                                name="received_by_designation"
+                                id="received_by_designation"
+                                value="{{ old('received_by_designation') }}"
+                                placeholder="e.g. Network Engineer"
+                                class="@error('received_by_designation') usage-input-error @enderror"
+                                maxlength="255">
+
+                            @error('received_by_designation')
+                                <div class="usage-error-message">{{ $message }}</div>
+                            @enderror
+
+                            <div class="usage-field-hint">
+                                <i class="bi bi-briefcase"></i>
+                                Receiver's job title or position.
+                            </div>
+                        </div>
+
+                        {{-- Contact Number --}}
+                        <div class="usage-field">
+                            <label for="received_by_contact">
+                                Contact Number
+                                <span class="usage-optional-label">Optional</span>
+                            </label>
+
+                            <input
+                                type="text"
+                                name="received_by_contact"
+                                id="received_by_contact"
+                                value="{{ old('received_by_contact') }}"
+                                placeholder="Enter contact number"
+                                class="@error('received_by_contact') usage-input-error @enderror"
+                                maxlength="50">
+
+                            @error('received_by_contact')
+                                <div class="usage-error-message">{{ $message }}</div>
+                            @enderror
+
+                            <div class="usage-field-hint">
+                                <i class="bi bi-telephone"></i>
+                                Contact number of the receiver.
                             </div>
                         </div>
 

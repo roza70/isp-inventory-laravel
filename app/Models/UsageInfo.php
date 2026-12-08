@@ -10,12 +10,14 @@ class UsageInfo extends Model
     protected $fillable = [
         'device_id',
         'organization_id',
+        'received_by',
+        'received_by_designation',
+        'received_by_contact',
         'issue_date',
         'return_date',
         'remarks',
     ];
 
-    // Convert database date strings into Carbon date objects
     protected function casts(): array
     {
         return [

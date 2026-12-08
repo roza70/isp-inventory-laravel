@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('content')
@@ -13,7 +14,7 @@
             <div>
                 <div class="usage-index-eyebrow">INVENTORY MANAGEMENT</div>
                 <h2>Device Usage History</h2>
-                <p>Monitor device assignments, organization records and returns.</p>
+                <p>Monitor device assignments, receiver details and returns.</p>
             </div>
         </div>
 
@@ -50,7 +51,7 @@
                 </div>
                 <div>
                     <h4>Usage Records</h4>
-                    <p>Device issue, assignment and return history</p>
+                    <p>Device issue, receiver and return history</p>
                 </div>
             </div>
 
@@ -81,6 +82,9 @@
                         <th>Serial Number</th>
                         <th>MAC Address</th>
                         <th>Organization</th>
+                        <th>Received By</th>
+                        <th>Designation</th>
+                        <th>Contact Number</th>
                         <th>Issue Date</th>
                         <th>Return Status</th>
                         <th>Remarks</th>
@@ -124,6 +128,26 @@
                                     <i class="bi bi-building"></i>
                                     <span>{{ $usage->organization->name }}</span>
                                 </div>
+                            </td>
+
+                            {{-- Receiver Name --}}
+                            <td>
+                                <div class="usage-index-organization">
+                                    <i class="bi bi-person"></i>
+                                    <span>{{ $usage->received_by ?? 'N/A' }}</span>
+                                </div>
+                            </td>
+
+                            {{-- Receiver Designation --}}
+                            <td>
+                                {{ $usage->received_by_designation ?? 'N/A' }}
+                            </td>
+
+                            {{-- Receiver Contact --}}
+                            <td>
+                                <span class="usage-index-code">
+                                    {{ $usage->received_by_contact ?? 'N/A' }}
+                                </span>
                             </td>
 
                             {{-- Issue Date --}}
@@ -200,7 +224,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8">
+                            <td colspan="11">
                                 <div class="usage-index-empty-state">
                                     <div class="usage-empty-state-icon">
                                         <i class="bi bi-clock-history"></i>
@@ -471,7 +495,7 @@
 /* Table */
 .usage-index-table {
     width: 100%;
-    min-width: 1330px;
+    min-width: 1550px;
     border-collapse: separate;
     border-spacing: 0;
 }
@@ -815,7 +839,7 @@
     }
 
     .usage-index-table {
-        min-width: 1330px;
+        min-width: 1550px;
     }
 
     .usage-index-card-header {

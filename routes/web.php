@@ -134,6 +134,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/reports/usage', [ReportsController::class, 'usageReport'])
         ->name('reports.usage');
+Route::get('/reports/usage/download', [ReportsController::class, 'downloadUsageReport'])
+    ->name('reports.usage.download');
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])

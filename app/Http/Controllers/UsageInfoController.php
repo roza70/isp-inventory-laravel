@@ -33,6 +33,12 @@ class UsageInfoController extends Controller
                 'exists:devices,id,status,in_stock',
             ],
             'organization_id' => 'required|exists:organizations,id',
+
+            // Receiver information
+            'received_by' => 'required|string|max:255',
+            'received_by_designation' => 'nullable|string|max:255',
+            'received_by_contact' => 'nullable|string|max:50',
+
             'issue_date' => 'required|date',
             'remarks' => 'nullable|string',
         ]);
@@ -46,6 +52,12 @@ class UsageInfoController extends Controller
             UsageInfo::create([
                 'device_id' => $device->id,
                 'organization_id' => $validated['organization_id'],
+
+                // Save receiver information
+                'received_by' => $validated['received_by'],
+                'received_by_designation' => $validated['received_by_designation'] ?? null,
+                'received_by_contact' => $validated['received_by_contact'] ?? null,
+
                 'issue_date' => $validated['issue_date'],
                 'remarks' => $validated['remarks'] ?? null,
             ]);

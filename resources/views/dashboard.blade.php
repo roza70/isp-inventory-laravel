@@ -4,9 +4,7 @@
 
 @php
     $dashboardStats = [
-        ['label' => 'Total Devices', 'value' => $totalDevicesCount, 'caption' => 'All recorded demo and workflow devices', 'icon' => 'bi-hdd-stack', 'tone' => 'dashboard-tone-navy'],
-        ['label' => 'Reference Inventory', 'value' => $referenceInventoryCount, 'caption' => 'Source-category demo records', 'icon' => 'bi-clipboard-check', 'tone' => 'dashboard-tone-slate'],
-        ['label' => 'Workflow-only Demo', 'value' => $workflowOnlyCount, 'caption' => 'Synthetic workflow examples', 'icon' => 'bi-bezier2', 'tone' => 'dashboard-tone-slate'],
+        ['label' => 'Total Devices', 'value' => $totalDevicesCount, 'caption' => 'All recorded devices', 'icon' => 'bi-hdd-stack', 'tone' => 'dashboard-tone-navy'],
         ['label' => 'In Stock', 'value' => $inStockCount, 'caption' => 'Available for assignment', 'icon' => 'bi-box-seam', 'tone' => 'dashboard-tone-blue'],
         ['label' => 'In Use', 'value' => $inUseCount, 'caption' => 'Currently assigned', 'icon' => 'bi-router', 'tone' => 'dashboard-tone-cyan'],
         ['label' => 'Faulty Devices', 'value' => $faultyCount, 'caption' => 'Recorded as faulty', 'icon' => 'bi-exclamation-triangle', 'tone' => 'dashboard-tone-red'],
@@ -53,28 +51,140 @@
     {{-- Live device totals from the existing dashboard query. --}}
     <section class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 row-cols-xxl-4 g-3 mb-4" aria-label="Device totals">
         @foreach($dashboardStats as $stat)
+            @php
+                $detailKey = match ($stat['label']) {
+                    'Total Devices' => 'all',
+                    'In Stock' => 'in_stock',
+                    'In Use' => 'in_use',
+                    'Faulty Devices' => 'faulty',
+                    'Written Off' => 'written_off',
+                    'Wasted' => 'wasted',
+                    default => null,
+                };
+                $statUrl = $detailKey
+                    ? route('dashboard', ['details' => $detailKey]) . '#dashboard-device-details'
+                    : null;
+            @endphp
             <div class="col">
-                <article class="card dashboard-stat-card h-100">
-                    <div class="card-body">
-                        <div class="dashboard-stat-topline">
-                            <span>{{ $stat['label'] }}</span>
-                            <span class="dashboard-stat-icon {{ $stat['tone'] }}" aria-hidden="true">
-                                <i class="bi {{ $stat['icon'] }}"></i>
-                            </span>
+                <a href="{{ $statUrl }}" class="dashboard-stat-link text-decoration-none">
+                    <article class="card dashboard-stat-card h-100">
+                        <div class="card-body">
+                            <div class="dashboard-stat-topline">
+                                <span>{{ $stat['label'] }}</span>
+                                <span class="dashboard-stat-icon {{ $stat['tone'] }}" aria-hidden="true">
+                                    <i class="bi {{ $stat['icon'] }}"></i>
+                                </span>
+                            </div>
+                            <div class="dashboard-stat-number">{{ number_format($stat['value']) }}</div>
+                            <div class="dashboard-stat-caption">{{ $stat['caption'] }}</div>
                         </div>
-                        <div class="dashboard-stat-number">{{ number_format($stat['value']) }}</div>
-                        <div class="dashboard-stat-caption">{{ $stat['caption'] }}</div>
-                    </div>
-                </article>
+                    </article>
+                </a>
             </div>
         @endforeach
     </section>
 
-    @if($unclassifiedDeviceCount > 0)
-        <div class="alert alert-warning dashboard-classification-alert" role="status">
-            <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
-            {{ number_format($unclassifiedDeviceCount) }} device(s) are outside the reference and workflow-only demo serial groups.
-        </div>
+    {{-- Selected device details --}}
+    @if($selectedStatus)
+        <section class="card dashboard-stock-card mb-4" id="dashboard-device-details"
+                 aria-labelledby="dashboard-device-details-title">
+            <div class="card-body">
+                <div class="dashboard-section-heading mb-3">
+                    <div>
+                        <h2 id="dashboard-device-details-title">{{ $selectedStatusLabel }} Details</h2>
+                        <p>Device quantities by model and individual device information.</p>
+                    </div>
+                    <span class="dashboard-stock-badge">{{ number_format($selectedDevices->count()) }} Devices</span>
+                </div>
+                <h3 class="h6 fw-semibold mb-3">Model-wise Quantity</h3>
+                <div class="table-responsive mb-4">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Brand</th>
+                                <th>Model</th>
+                                <th>Device Type</th>
+                                <th class="text-end">Old Quantity</th>
+                                <th class="text-end">New Quantity</th>
+                                <th class="text-end">Total Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($selectedModelSummary as $model)
+                                <tr>
+                                    <td>{{ $model['brand'] }}</td>
+                                    <td>{{ $model['model_name'] }}</td>
+                                    <td>{{ $model['type'] }}</td>
+                                    <td class="text-end">{{ number_format($model['old_quantity']) }}</td>
+                                    <td class="text-end">{{ number_format($model['new_quantity']) }}</td>
+                                    <td class="text-end fw-semibold">{{ number_format($model['quantity']) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">No devices found.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <h3 class="h6 fw-semibold mb-3">Device Details</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Brand / Model</th>
+                                <th>Device Type</th>
+                                <th>Serial Number</th>
+                                <th>MAC Address</th>
+                                <th>Condition</th>
+                                <th>Status</th>
+                                <th>Warehouse</th>
+                                <th>Organization</th>
+                                <th>Receiver</th>
+                                <th>Issue Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($selectedDevices as $device)
+                                @php
+                                    $activeUsage = $device->usageInfos->first();
+                                @endphp
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $device->product?->brand ?? '—' }} / {{ $device->product?->model_name ?? '—' }}</td>
+                                    <td>{{ $device->product?->type ?? '—' }}</td>
+                                    <td>{{ $device->serial_number ?? '—' }}</td>
+                                    <td>{{ $device->mac_address ?? '—' }}</td>
+                                    <td>{{ ucfirst(str_replace('_', ' ', $device->condition ?? '—')) }}</td>
+                                    <td>{{ ucfirst(str_replace('_', ' ', $device->status)) }}</td>
+                                    <td>{{ $device->warehouse?->name ?? '—' }}</td>
+                                    <td>{{ $activeUsage?->organization?->name ?? '—' }}</td>
+                                    <td>
+                                        @if($activeUsage)
+                                            {{ $activeUsage->received_by ?? '—' }}
+                                            @if($activeUsage->received_by_designation)
+                                                <small class="d-block text-muted">{{ $activeUsage->received_by_designation }}</small>
+                                            @endif
+                                            @if($activeUsage->received_by_contact)
+                                                <small class="d-block text-muted">{{ $activeUsage->received_by_contact }}</small>
+                                            @endif
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
+                                    <td>{{ $activeUsage?->issue_date?->format('d M Y') ?? '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="11" class="text-center text-muted py-3">No devices found for this category.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     @endif
 
     {{-- Quick links use existing authenticated routes only. --}}

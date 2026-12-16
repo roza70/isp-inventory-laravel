@@ -11,12 +11,13 @@ use App\Models\Warehouse;
 use App\Models\WarehouseTransfer;
 use App\Models\Wastage;
 use Illuminate\Support\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         // Device status summary
         $totalDevicesCount = Device::count();
@@ -30,6 +31,53 @@ class DashboardController extends Controller
         $writtenOffCount = Device::where('status', 'written_off')->count();
 
         $wastedCount = Device::where('status', 'wasted')->count();
+
+        // Dashboard device details selected from a statistics card.
+        $statusLabels = [
+            'all' => 'All Devices',
+            'in_stock' => 'In Stock',
+            'in_use' => 'In Use',
+            'faulty' => 'Faulty Devices',
+            'written_off' => 'Written Off',
+            'wasted' => 'Wasted',
+        ];
+        $requestedStatus = $request->query('details');
+        $selectedStatus = is_string($requestedStatus)
+            && array_key_exists($requestedStatus, $statusLabels)
+                ? $requestedStatus
+                : null;
+        $selectedStatusLabel = $selectedStatus
+            ? $statusLabels[$selectedStatus]
+            : null;
+        $selectedDevices = collect();
+        $selectedModelSummary = collect();
+        if ($selectedStatus !== null) {
+            $selectedDevices = Device::with([
+                'product',
+                'warehouse',
+                'usageInfos' => function ($query) {
+                    $query->whereNull('return_date')
+                        ->with('organization')
+                        ->latest('issue_date');
+                },
+            ])
+                ->when($selectedStatus !== 'all', function ($query) use ($selectedStatus) {
+                    $query->where('status', $selectedStatus);
+                })
+                ->latest()
+                ->get();
+            $selectedModelSummary = $selectedDevices
+                ->groupBy(fn ($device) => $device->product_id ?? 'unknown-'.$device->id)
+                ->map(fn ($devices) => [
+                    'model_name' => $devices->first()->product?->model_name ?? 'Unknown',
+                    'brand' => $devices->first()->product?->brand ?? 'Unknown',
+                    'type' => $devices->first()->product?->type ?? 'Unknown',
+                    'new_quantity' => $devices->where('condition', 'new')->count(),
+                    'old_quantity' => $devices->where('condition', 'old')->count(),
+                    'quantity' => $devices->count(),
+                ])
+                ->values();
+        }
 
         // The approved local demo data uses explicit serial prefixes to
         // distinguish reference-count devices from workflow-only examples.
@@ -268,6 +316,10 @@ class DashboardController extends Controller
             'faultyCount',
             'writtenOffCount',
             'wastedCount',
+            'selectedStatus',
+            'selectedStatusLabel',
+            'selectedDevices',
+            'selectedModelSummary',
             'referenceInventoryCount',
             'workflowOnlyCount',
             'unclassifiedDeviceCount',

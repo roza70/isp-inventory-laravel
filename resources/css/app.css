@@ -3505,3 +3505,24 @@ body {
     height: 40px;
   }
 }
+
+/* Dashboard clickable statistic cards */
+.dashboard-stat-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+}
+
+.dashboard-stat-link .dashboard-stat-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-stat-link:hover .dashboard-stat-card {
+  transform: translateY(-2px);
+}
+
+.dashboard-stat-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+  border-radius: 12px;
+}

@@ -8,6 +8,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\UsageInfoController;
 use App\Http\Controllers\StockReceiptController;
 use App\Http\Controllers\RouterTransactionController;
@@ -17,6 +18,8 @@ use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\WastageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\InventoryScopeController;
 
 // Public welcome page
 Route::get('/', function () {
@@ -31,11 +34,21 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 // All authenticated routes
 Route::middleware('auth')->group(function () {
 
+    // Global search across inventory modules
+    Route::get('/global-search', [GlobalSearchController::class, 'index'])
+        ->name('global-search');
+
+    // Shared inventory scope
+    Route::post('/inventory-scope', [InventoryScopeController::class, 'update'])
+        ->name('inventory-scope.update');
+
+    Route::delete('/inventory-scope', [InventoryScopeController::class, 'clear'])
+        ->name('inventory-scope.clear');
+
     // Company information
     Route::get('/hello-isp', [HelloIspController::class, 'index']);
 
-    // Admin-only master-data and direct device mutations. Register these before
-    // the read routes so static create paths take precedence over {model} routes.
+    // Admin-only master-data and direct device mutations
     Route::middleware('admin')->group(function () {
         Route::resource('products', ProductController::class)->except(['index', 'show']);
         Route::resource('organizations', OrganizationController::class)->except(['index', 'show']);
@@ -49,11 +62,22 @@ Route::middleware('auth')->group(function () {
             ->name('wastages.store');
     });
 
-    // Read-only master-data views remain available to Staff for operational lookup.
+    // Read-only master-data views remain available to Staff
     Route::resource('products', ProductController::class)->only(['index', 'show']);
     Route::resource('organizations', OrganizationController::class)->only(['index', 'show']);
     Route::resource('warehouses', WarehouseController::class)->only(['index', 'show']);
     Route::resource('devices', DeviceController::class)->only(['index', 'show']);
+
+    // Inventory summary and breakdown
+    Route::get('/inventory', [InventoryController::class, 'index'])
+        ->name('inventory.index');
+
+    // Inventory detail pages
+    Route::get('/inventory/details/{category}/{value?}', [InventoryController::class, 'details'])
+        ->name('inventory.details');
+
+    Route::get('/inventory/organizations/{organization}', [InventoryController::class, 'organizationUsage'])
+        ->name('inventory.organizations.show');
 
     // Usage information
     Route::get('/usage-infos/create', [UsageInfoController::class, 'create'])
@@ -132,10 +156,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/available-stock', [ReportsController::class, 'availableStock'])
         ->name('reports.available-stock');
 
+    Route::get('/reports/available-stock/download', [ReportsController::class, 'downloadAvailableStock'])
+        ->name('reports.available-stock.download');
+
     Route::get('/reports/usage', [ReportsController::class, 'usageReport'])
         ->name('reports.usage');
-Route::get('/reports/usage/download', [ReportsController::class, 'downloadUsageReport'])
-    ->name('reports.usage.download');
+
+    Route::get('/reports/usage/download', [ReportsController::class, 'downloadUsageReport'])
+        ->name('reports.usage.download');
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])
@@ -172,6 +200,40 @@ Route::middleware(['auth', 'admin'])->group(function () {
         '/warehouse-transfers/{warehouseTransfer}/reject',
         [WarehouseTransferController::class, 'reject']
     )->name('warehouse-transfers.reject');
+
+    // Usage Info issue approval
+    Route::post(
+        '/usage-infos/{usageInfo}/approve-issue',
+        [UsageInfoController::class, 'approveIssue']
+    )->name('usage-infos.approve-issue');
+
+    Route::post(
+        '/usage-infos/{usageInfo}/reject-issue',
+        [UsageInfoController::class, 'rejectIssue']
+    )->name('usage-infos.reject-issue');
+
+    // Usage Info return approval
+    Route::post(
+        '/usage-infos/{usageInfo}/approve-return',
+        [UsageInfoController::class, 'approveReturn']
+    )->name('usage-infos.approve-return');
+
+    Route::post(
+        '/usage-infos/{usageInfo}/reject-return',
+        [UsageInfoController::class, 'rejectReturn']
+    )->name('usage-infos.reject-return');
+
+
+    // Usage Info physical handover and receipt confirmation
+    Route::post(
+        '/usage-infos/{usageInfo}/confirm-handover',
+        [UsageInfoController::class, 'confirmHandover']
+    )->name('usage-infos.confirm-handover');
+
+    Route::post(
+        '/usage-infos/{usageInfo}/confirm-received',
+        [UsageInfoController::class, 'confirmReceived']
+    )->name('usage-infos.confirm-received');
 });
 
 require __DIR__ . '/auth.php';

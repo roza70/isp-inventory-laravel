@@ -8,18 +8,27 @@ use Illuminate\Validation\ValidationException;
 
 use App\Models\Device;
 use App\Models\Wastage;
+use App\Services\InventoryScopeService;
 
 class WastageController extends Controller
 {
     // Display wastage history
-    public function index()
+    public function index(InventoryScopeService $inventoryScope)
     {
-        $wastages = Wastage::with([
+        $query = Wastage::with([
             'device.product',
             'device.warehouse'
-        ])->latest()->get();
+        ]);
 
-        $totalWastages = Wastage::count();
+        $inventoryScope->applyToDeviceActivity($query);
+
+        $wastages = $query->latest()->get();
+
+        $countQuery = Wastage::query();
+
+        $inventoryScope->applyToDeviceActivity($countQuery);
+
+        $totalWastages = $countQuery->count();
 
         return view('wastages.index', compact(
             'wastages',
@@ -28,18 +37,23 @@ class WastageController extends Controller
     }
 
     // Show wastage registration form
-    public function create()
+    public function create(InventoryScopeService $inventoryScope)
     {
-        $devices = Device::where('status', 'in_stock')
-            ->with('product', 'warehouse')
-            ->get();
+        $query = Device::where('status', 'in_stock')
+            ->with('product', 'warehouse');
+
+        $inventoryScope->applyToDevices($query);
+
+        $devices = $query->get();
 
         return view('wastages.create', compact('devices'));
     }
 
     // Store wastage record
-    public function store(Request $request)
-    {
+    public function store(
+        Request $request,
+        InventoryScopeService $inventoryScope
+    ) {
         $validated = $request->validate([
             'device_id' => 'required|exists:devices,id',
             'wastage_date' => 'required|date',
@@ -47,11 +61,21 @@ class WastageController extends Controller
             'remarks' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated, $inventoryScope) {
 
-            $device = Device::whereKey($validated['device_id'])
+            $query = Device::whereKey($validated['device_id']);
+
+            $inventoryScope->applyToDevices($query);
+
+            $device = $query
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
+
+            if (!$device) {
+                throw ValidationException::withMessages([
+                    'device_id' => 'The selected device is not available in the current inventory selection.',
+                ]);
+            }
 
             // Only in-stock devices can be wasted
             if ($device->status !== 'in_stock') {

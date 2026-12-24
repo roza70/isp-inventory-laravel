@@ -132,7 +132,8 @@ class RouterTransactionTest extends TestCase
             'delivery_date' => '2026-11-24',
         ]);
 
-        $response->assertStatus(422);
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('organization_id');
 
         $this->assertDatabaseCount('router_transactions', 0);
     }
@@ -156,7 +157,8 @@ class RouterTransactionTest extends TestCase
             'delivery_date' => '2026-11-24',
         ]);
 
-        $response->assertStatus(422);
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('organization_id');
 
         $this->assertDatabaseCount('router_transactions', 0);
     }
@@ -212,14 +214,18 @@ class RouterTransactionTest extends TestCase
         ]);
 
         $this->assertDatabaseCount('router_transactions', 0);
-    }    // 8. Duplicate transaction for the same assignment is rejected.
+    }
+
+    // 8. Duplicate transaction for the same assignment is rejected.
     public function test_duplicate_router_transaction_for_same_assignment_is_rejected(): void
     {
         $data = $this->createInventory();
+
         $usageInfo = $this->createActiveUsage(
             $data['device'],
             $data['organization']
         );
+
         RouterTransaction::create([
             'device_id' => $data['device']->id,
             'usage_info_id' => $usageInfo->id,
@@ -228,12 +234,16 @@ class RouterTransactionTest extends TestCase
             'status' => 'delivered',
             'remarks' => 'First transaction',
         ]);
+
         $response = $this->post(route('router-transactions.store'), [
             'device_id' => $data['device']->id,
             'organization_id' => $data['organization']->id,
             'delivery_date' => '2026-11-25',
         ]);
-        $response->assertStatus(422);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('device_id');
+
         $this->assertDatabaseCount('router_transactions', 1);
     }
 }

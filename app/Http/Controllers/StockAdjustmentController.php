@@ -6,6 +6,7 @@ use App\Models\Device;
 use App\Models\Product;
 use App\Models\Warehouse;
 use App\Models\StockAdjustment;
+use App\Services\InventoryScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,26 +15,38 @@ use Illuminate\Support\Facades\Auth;
 
 class StockAdjustmentController extends Controller
 {
-    public function index()
+    public function index(InventoryScopeService $inventoryScope)
     {
-        $adjustments = StockAdjustment::with([
+        $adjustmentsQuery = StockAdjustment::with([
             'device.product',
             'device.warehouse',
             'product',
             'warehouse',
             'approver',
-        ])->latest()->get();
+        ]);
+
+        $this->applyInventorySelection($adjustmentsQuery, $inventoryScope);
+
+        $adjustments = $adjustmentsQuery->latest()->get();
 
         return view('stock_adjustments.index', compact('adjustments'));
     }
 
-    public function create()
+    public function create(InventoryScopeService $inventoryScope)
     {
-        $devices = Device::with('product')
-            ->where('status', 'in_stock')
-            ->get();
+        $devicesQuery = Device::with('product')
+            ->where('status', 'in_stock');
 
-        $products = Product::all();
+        $inventoryScope->applyToDevices($devicesQuery);
+
+        $devices = $devicesQuery->get();
+
+        $productsQuery = Product::query();
+
+        $inventoryScope->applyToProducts($productsQuery);
+
+        $products = $productsQuery->orderBy('model_name')->get();
+
         $warehouses = Warehouse::all();
 
         return view('stock_adjustments.create', compact(
@@ -43,8 +56,10 @@ class StockAdjustmentController extends Controller
         ));
     }
 
-    public function store(Request $request)
-    {
+    public function store(
+        Request $request,
+        InventoryScopeService $inventoryScope
+    ) {
         $rules = [
             'adjustment_type' => 'required|in:increase,decrease',
             'adjustment_date' => 'required|date',
@@ -94,11 +109,15 @@ class StockAdjustmentController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated, $inventoryScope) {
 
             if ($validated['adjustment_type'] === 'decrease') {
 
-                $device = Device::where('id', $validated['device_id'])
+                $deviceQuery = Device::where('id', $validated['device_id']);
+
+                $inventoryScope->applyToDevices($deviceQuery);
+
+                $device = $deviceQuery
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -129,6 +148,16 @@ class StockAdjustmentController extends Controller
                 ]);
             } else {
 
+                $productQuery = Product::query();
+
+                $inventoryScope->applyToProducts($productQuery);
+
+                if (!$productQuery->whereKey($validated['product_id'])->exists()) {
+                    throw ValidationException::withMessages([
+                        'product_id' => 'The selected product is outside the current inventory selection.',
+                    ]);
+                }
+
                 StockAdjustment::create([
                     'device_id' => null,
                     'product_id' => $validated['product_id'],
@@ -149,6 +178,7 @@ class StockAdjustmentController extends Controller
             ->route('stock-adjustments.index')
             ->with('success', 'Stock adjustment request submitted for approval!');
     }
+
     public function approve(Request $request, StockAdjustment $stockAdjustment)
     {
         abort_unless(Auth::check(), 403);
@@ -242,6 +272,7 @@ class StockAdjustmentController extends Controller
             ->route('stock-adjustments.index')
             ->with('success', 'Stock adjustment approved successfully!');
     }
+
     public function reject(Request $request, StockAdjustment $stockAdjustment)
     {
         abort_unless(Auth::check(), 403);
@@ -273,5 +304,34 @@ class StockAdjustmentController extends Controller
         return redirect()
             ->route('stock-adjustments.index')
             ->with('success', 'Stock adjustment rejected successfully!');
+    }
+
+    /**
+     * Apply inventory selection to both product-based
+     * and device-based stock adjustments.
+     */
+    private function applyInventorySelection(
+        $query,
+        InventoryScopeService $inventoryScope
+    ) {
+        if (!$inventoryScope->hasActiveScope()) {
+            return $query;
+        }
+
+        $productsQuery = Product::query();
+
+        $inventoryScope->applyToProducts($productsQuery);
+
+        $productIds = $productsQuery->select('id');
+
+        return $query->where(function ($adjustmentQuery) use (
+            $productIds,
+            $inventoryScope
+        ) {
+            $adjustmentQuery->whereIn('product_id', $productIds)
+                ->orWhereHas('device.product', function ($productQuery) use ($inventoryScope) {
+                    $inventoryScope->applyToProducts($productQuery);
+                });
+        });
     }
 }

@@ -24,8 +24,16 @@ class DeviceStatusTest extends TestCase
 
         $response = $this->actingAs($user)->post(route('devices.store'), [
             'product_id' => $product->id,
-            'serial_number' => 'STATUS-SPOOF-CREATE',
+            'device_type' => $product->type,
             'condition' => 'new',
+            'quantity' => 1,
+            'received_date' => now()->toDateString(),
+            'devices' => [
+                [
+                    'serial_number' => 'STATUS-SPOOF-CREATE',
+                    'mac_address' => null,
+                ],
+            ],
             'status' => 'wasted',
         ]);
 

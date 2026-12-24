@@ -36,6 +36,8 @@ class WarehouseController extends Controller
         $validatedData = $request->validate([
             'name' => 'required|string|max:255|unique:warehouses,name',
             'location' => 'nullable|string',
+            'contact_person' => 'nullable|string|max:255',
+            'contact_number' => 'nullable|string|max:30',
             'remarks' => 'nullable|string',
         ]);
 
@@ -79,6 +81,8 @@ class WarehouseController extends Controller
                     ->ignore($warehouse->id),
             ],
             'location' => 'nullable|string',
+            'contact_person' => 'nullable|string|max:255',
+            'contact_number' => 'nullable|string|max:30',
             'remarks' => 'nullable|string',
         ]);
 

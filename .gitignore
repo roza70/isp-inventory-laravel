@@ -25,3 +25,15 @@ Thumbs.db
 
 # Local PHP SSL certificate bundle
 cacert.pem
+# Local backup files
+/backups/
+*.backup
+*.pre-details-backup
+*.pre-commit-backup
+*.backup-*
+# Local duplicate logo and diagram archive
+/square-informatix-logo.png
+/isp-inventory-diagram-files.zip
+
+# Local .bak files
+*.bak

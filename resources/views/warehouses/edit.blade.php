@@ -110,6 +110,54 @@
 
           </div>
 
+          {{-- Contact Person --}}
+          <div class="col-md-6">
+
+            <label for="contact_person" class="form-label fw-semibold">
+              Contact Person
+            </label>
+
+            <input
+              type="text"
+              id="contact_person"
+              name="contact_person"
+              class="form-control @error('contact_person') is-invalid @enderror"
+              value="{{ old('contact_person', $warehouse->contact_person) }}"
+              placeholder="Enter contact person's name"
+              maxlength="255">
+
+            @error('contact_person')
+            <div class="invalid-feedback">
+              {{ $message }}
+            </div>
+            @enderror
+
+          </div>
+
+          {{-- Contact Number --}}
+          <div class="col-md-6">
+
+            <label for="contact_number" class="form-label fw-semibold">
+              Contact Number
+            </label>
+
+            <input
+              type="tel"
+              id="contact_number"
+              name="contact_number"
+              class="form-control @error('contact_number') is-invalid @enderror"
+              value="{{ old('contact_number', $warehouse->contact_number) }}"
+              placeholder="Enter contact number"
+              maxlength="30">
+
+            @error('contact_number')
+            <div class="invalid-feedback">
+              {{ $message }}
+            </div>
+            @enderror
+
+          </div>
+
           {{-- Remarks --}}
           <div class="col-md-12">
 

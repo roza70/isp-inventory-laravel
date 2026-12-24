@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 @section('content')
 <div class="isp-router-index-page">
     {{-- Page Header --}}
@@ -9,13 +9,13 @@
             </div>
             <div>
                 <span class="router-index-eyebrow">INVENTORY MANAGEMENT</span>
-                <h2>Router Transaction History</h2>
+                <h2>Device Transaction History</h2>
                 <p>View and manage device delivery records across organizations.</p>
             </div>
         </div>
         <a href="{{ route('router-transactions.create') }}" class="router-index-create-btn">
             <i class="bi bi-plus-lg"></i>
-            Record New Transaction
+            Record New Device Transaction
         </a>
     </div>
     {{-- Success Message --}}
@@ -65,7 +65,7 @@
                             <td>
                                 <div class="router-product-cell">
                                     <div class="router-product-icon">
-                                        <i class="bi bi-router"></i>
+                                        <i class="bi bi-hdd-network"></i>
                                     </div>
                                     <div>
                                         <strong>{{ $transaction->device->product->brand }}</strong>
@@ -123,10 +123,10 @@
                                         <i class="bi bi-inbox"></i>
                                     </div>
                                     <h5>No Transactions Found</h5>
-                                    <p>No router delivery transactions have been recorded yet.</p>
+                                    <p>No device delivery transactions have been recorded yet.</p>
                                     <a href="{{ route('router-transactions.create') }}">
                                         <i class="bi bi-plus-lg"></i>
-                                        Record First Transaction
+                                        Record First Device Transaction
                                     </a>
                                 </div>
                             </td>

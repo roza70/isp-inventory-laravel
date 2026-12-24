@@ -82,8 +82,16 @@ class InventoryImageTest extends TestCase
 
         $this->post(route('devices.store'), [
             'product_id' => $product->id,
-            'serial_number' => 'IMG-DEVICE-1',
+            'device_type' => $product->type,
             'condition' => 'new',
+            'quantity' => 1,
+            'received_date' => now()->toDateString(),
+            'devices' => [
+                [
+                    'serial_number' => 'IMG-DEVICE-1',
+                    'mac_address' => null,
+                ],
+            ],
             'image' => UploadedFile::fake()->create('first.jpg', 100, 'image/jpeg'),
         ])->assertRedirect(route('devices.index'));
 

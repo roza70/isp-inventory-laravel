@@ -15,7 +15,6 @@ class OrganizationController extends Controller
     {
         $query = Organization::query();
 
-        // Search by organization name, address or phone.
         if ($request->filled('search')) {
             $searchTerms = preg_split(
                 '/\s+/',
@@ -70,12 +69,35 @@ class OrganizationController extends Controller
     }
 
     /**
-     * Display the specified organization.
+     * Display organization information and device usage history.
      */
     public function show(Organization $organization)
     {
+        $usageInfos = $organization->usageInfos()
+            ->with([
+                'device.product',
+                'device.warehouse',
+            ])
+            ->orderByDesc('issue_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $activeUsageInfos = $usageInfos
+            ->filter(fn($usage) => is_null($usage->return_date))
+            ->values();
+
+        $returnedUsageInfos = $usageInfos
+            ->filter(fn($usage) => !is_null($usage->return_date))
+            ->values();
+
         return view('organizations.show', [
             'organization' => $organization,
+            'usageInfos' => $usageInfos,
+            'activeUsageInfos' => $activeUsageInfos,
+            'returnedUsageInfos' => $returnedUsageInfos,
+            'totalAssigned' => $usageInfos->count(),
+            'currentlyInUse' => $activeUsageInfos->count(),
+            'totalReturned' => $returnedUsageInfos->count(),
         ]);
     }
 

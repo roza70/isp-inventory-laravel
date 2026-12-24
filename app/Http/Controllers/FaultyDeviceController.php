@@ -9,18 +9,28 @@ use Illuminate\Validation\ValidationException;
 use App\Models\Device;
 use App\Models\FaultyDevice;
 use App\Models\Warehouse;
+use App\Services\InventoryScopeService;
+use App\Services\ImageStorageService;
 
 class FaultyDeviceController extends Controller
 {
     // Display faulty device history
-    public function index()
+    public function index(InventoryScopeService $inventoryScope)
     {
-        $faultyDevices = FaultyDevice::with([
+        $query = FaultyDevice::with([
             'device.product',
             'device.warehouse'
-        ])->latest()->get();
+        ]);
 
-        $totalFaulty = Device::where('status', 'faulty')->count();
+        $inventoryScope->applyToDeviceActivity($query);
+
+        $faultyDevices = $query->latest()->get();
+
+        $totalFaultyQuery = Device::where('status', 'faulty');
+
+        $inventoryScope->applyToDevices($totalFaultyQuery);
+
+        $totalFaulty = $totalFaultyQuery->count();
 
         return view('faulty_devices.index', compact(
             'faultyDevices',
@@ -29,11 +39,14 @@ class FaultyDeviceController extends Controller
     }
 
     // Show faulty device registration form
-    public function create()
+    public function create(InventoryScopeService $inventoryScope)
     {
-        $devices = Device::where('status', 'in_stock')
-            ->with('product')
-            ->get();
+        $devicesQuery = Device::where('status', 'in_stock')
+            ->with('product');
+
+        $inventoryScope->applyToDevices($devicesQuery);
+
+        $devices = $devicesQuery->get();
 
         return view('faulty_devices.create', compact('devices'));
     }
@@ -119,7 +132,7 @@ class FaultyDeviceController extends Controller
             ->with('success', 'Faulty device resolution updated successfully!');
     }
 
-    // Register a faulty device
+    // Register a faulty device with optional photo
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -127,9 +140,17 @@ class FaultyDeviceController extends Controller
             'fault_date' => 'required|date',
             'fault_description' => 'required|string',
             'remarks' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        DB::transaction(function () use ($validated) {
+        $imagePath = null;
+
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')
+                ->store('faulty-devices', 'cloudinary');
+        }
+
+        DB::transaction(function () use ($validated, $imagePath) {
 
             // Lock device to prevent simultaneous operations
             $device = Device::whereKey($validated['device_id'])
@@ -165,6 +186,7 @@ class FaultyDeviceController extends Controller
                 'device_id' => $device->id,
                 'fault_date' => $validated['fault_date'],
                 'fault_description' => $validated['fault_description'],
+                'image_path' => $imagePath,
                 'resolution_status' => 'pending',
                 'remarks' => $validated['remarks'] ?? null,
             ]);

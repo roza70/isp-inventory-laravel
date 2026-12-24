@@ -39,7 +39,7 @@
                 <div id="increase_fields" class="border rounded-3 p-3 p-md-4 mb-4">
                     <h5 class="fw-semibold mb-3">
                         <i class="bi bi-plus-circle text-success me-2"></i>
-                        Add New Device
+                        Device
                     </h5>
                     <div class="alert alert-info py-2">
                         <i class="bi bi-info-circle me-1"></i>

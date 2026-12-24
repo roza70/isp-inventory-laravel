@@ -48,12 +48,13 @@
         @method('PUT')
 
         <div class="row g-4">
+
           <x-image-upload :current-url="$device->image_url" :removable="(bool) $device->image_path" label="Individual device image" />
 
           {{-- Product --}}
           <div class="col-md-6">
             <label for="product_id" class="form-label fw-semibold">
-              Product <span class="text-danger">*</span>
+              Product Model <span class="text-danger">*</span>
             </label>
 
             <select
@@ -151,13 +152,16 @@
 
           {{-- Current Status --}}
           <div class="col-md-6">
-            <label class="form-label fw-semibold">
+            <label for="status" class="form-label fw-semibold">
               Current Status
             </label>
 
-            <div class="form-control bg-light">
-              {{ ucfirst(str_replace('_', ' ', $device->status)) }}
-            </div>
+            <input
+              type="text"
+              id="status"
+              class="form-control"
+              value="{{ ucwords(str_replace('_', ' ', $device->status)) }}"
+              readonly>
 
             <small class="text-muted">
               Status is managed through the relevant inventory workflow.

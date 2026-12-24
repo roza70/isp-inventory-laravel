@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('content')
@@ -24,15 +23,28 @@
 
     {{-- Success Message --}}
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle me-2"></i>
-            {{ session('success') }}
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        {{ session('success') }}
 
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert">
-            </button>
-        </div>
+        <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert">
+        </button>
+    </div>
+    @endif
+
+    {{-- Error Message --}}
+    @if(session('error'))
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        {{ session('error') }}
+
+        <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert">
+        </button>
+    </div>
     @endif
 
     {{-- Warehouse Table Card --}}
@@ -58,6 +70,8 @@
                             <th>SL</th>
                             <th>Warehouse Name</th>
                             <th>Location</th>
+                            <th>Contact Person</th>
+                            <th>Contact Number</th>
                             <th>Remarks</th>
                             <th class="text-center">Actions</th>
                         </tr>
@@ -67,109 +81,128 @@
 
                         @forelse($warehouses as $warehouse)
 
-                            <tr>
+                        <tr>
 
-                                {{-- Serial Number --}}
-                                <td>
-                                    <span class="warehouse-sl">
-                                        {{ $loop->iteration }}
+                            {{-- Serial Number --}}
+                            <td>
+                                <span class="warehouse-sl">
+                                    {{ $loop->iteration }}
+                                </span>
+                            </td>
+
+                            {{-- Warehouse Name --}}
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+
+                                    <div class="warehouse-icon">
+                                        <i class="bi bi-house-door"></i>
+                                    </div>
+
+                                    <span class="fw-semibold">
+                                        {{ $warehouse->name }}
                                     </span>
-                                </td>
 
-                                {{-- Warehouse Name --}}
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
+                                </div>
+                            </td>
 
-                                        <div class="warehouse-icon">
-                                            <i class="bi bi-house-door"></i>
-                                        </div>
+                            {{-- Location --}}
+                            <td>
+                                <i class="bi bi-geo-alt text-primary me-1"></i>
+                                {{ $warehouse->location ?: 'Not provided' }}
+                            </td>
 
-                                        <span class="fw-semibold">
-                                            {{ $warehouse->name }}
-                                        </span>
+                            {{-- Contact Person --}}
+                            <td>
+                                <i class="bi bi-person text-primary me-1"></i>
+                                {{ $warehouse->contact_person ?: 'Not provided' }}
+                            </td>
 
-                                    </div>
-                                </td>
+                            {{-- Contact Number --}}
+                            <td class="text-nowrap">
+                                @if($warehouse->contact_number)
+                                <i class="bi bi-telephone text-primary me-1"></i>
+                                {{ $warehouse->contact_number }}
+                                @else
+                                Not provided
+                                @endif
+                            </td>
 
-                                {{-- Location --}}
-                                <td>
-                                    <i class="bi bi-geo-alt text-primary me-1"></i>
-                                    {{ $warehouse->location ?: 'Not provided' }}
-                                </td>
+                            {{-- Remarks --}}
+                            <td>
+                                {{ $warehouse->remarks ?: '—' }}
+                            </td>
 
-                                {{-- Remarks --}}
-                                <td>
-                                    {{ $warehouse->remarks ?: '—' }}
-                                </td>
+                            {{-- Actions --}}
+                            <td class="text-nowrap">
+                                <div class="d-flex justify-content-center align-items-center gap-2 flex-nowrap">
 
-                                {{-- Actions --}}
-                                <td>
-                                    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
+                                    {{-- View --}}
+                                    <a href="{{ route('warehouses.show', $warehouse->id) }}"
+                                        class="btn btn-sm btn-light border">
+                                        <i class="bi bi-eye text-primary me-1"></i>
+                                        <span class="text-primary fw-semibold">View</span>
+                                    </a>
 
-                                        {{-- View --}}
-                                        <a href="{{ route('warehouses.show', $warehouse->id) }}"
-                                           class="btn btn-sm btn-light border">
-                                            <i class="bi bi-eye text-primary me-1"></i>
-                                            <span class="text-primary fw-semibold">View</span>
-                                        </a>
+                                    @if (auth()->user()->isAdmin())
 
-                                        @if (auth()->user()->isAdmin())
-                                        {{-- Edit --}}
-                                        <a href="{{ route('warehouses.edit', $warehouse->id) }}"
-                                           class="btn btn-sm btn-light border">
-                                            <i class="bi bi-pencil-square text-warning me-1"></i>
-                                            <span class="text-warning fw-semibold">Edit</span>
-                                        </a>
+                                    {{-- Edit --}}
+                                    <a href="{{ route('warehouses.edit', $warehouse->id) }}"
+                                        class="btn btn-sm btn-light border">
+                                        <i class="bi bi-pencil-square text-warning me-1"></i>
+                                        <span class="text-warning fw-semibold">Edit</span>
+                                    </a>
 
-                                        {{-- Delete --}}
-                                        <form
-                                            action="{{ route('warehouses.destroy', $warehouse->id) }}"
-                                            method="POST"
-                                            onsubmit="return confirm('Are you sure you want to delete this warehouse?')">
+                                    {{-- Delete --}}
+                                    <form
+                                        class="d-inline-flex m-0"
+                                        action="{{ route('warehouses.destroy', $warehouse->id) }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Are you sure you want to delete this warehouse?')">
 
-                                            @csrf
-                                            @method('DELETE')
+                                        @csrf
+                                        @method('DELETE')
 
-                                            <button type="submit"
-                                                    class="btn btn-sm btn-light border">
-                                                <i class="bi bi-trash text-danger me-1"></i>
-                                                <span class="text-danger fw-semibold">Delete</span>
-                                            </button>
+                                        <button type="submit"
+                                            class="btn btn-sm btn-light border">
+                                            <i class="bi bi-trash text-danger me-1"></i>
+                                            <span class="text-danger fw-semibold">Delete</span>
+                                        </button>
 
-                                        </form>
-                                        @endif
+                                    </form>
 
-                                    </div>
-                                </td>
+                                    @endif
 
-                            </tr>
+                                </div>
+                            </td>
+
+                        </tr>
 
                         @empty
 
-                            {{-- Empty State --}}
-                            <tr>
-                                <td colspan="5" class="text-center py-5">
+                        {{-- Empty State --}}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
 
-                                    <i class="bi bi-house-door display-5 text-muted"></i>
+                                <i class="bi bi-house-door display-5 text-muted"></i>
 
-                                    <h6 class="fw-semibold mt-3">
-                                        No Warehouses Found
-                                    </h6>
+                                <h6 class="fw-semibold mt-3">
+                                    No Warehouses Found
+                                </h6>
 
-                                    <p class="text-muted small mb-3">
-                                        Start by adding your first warehouse.
-                                    </p>
+                                <p class="text-muted small mb-3">
+                                    Start by adding your first warehouse.
+                                </p>
 
-                                    @if (auth()->user()->isAdmin())
-                                    <a href="{{ route('warehouses.create') }}"
-                                       class="btn btn-primary btn-sm">
-                                        <i class="bi bi-plus-circle me-1"></i>
-                                        Add Warehouse
-                                    </a>
-                                    @endif
+                                @if (auth()->user()->isAdmin())
+                                <a href="{{ route('warehouses.create') }}"
+                                    class="btn btn-primary btn-sm">
+                                    <i class="bi bi-plus-circle me-1"></i>
+                                    Add Warehouse
+                                </a>
+                                @endif
 
-                                </td>
-                            </tr>
+                            </td>
+                        </tr>
 
                         @endforelse
 

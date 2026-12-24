@@ -6,15 +6,22 @@ use App\Models\Product;
 use App\Models\Warehouse;
 use App\Models\Device;
 use App\Models\StockReceipt;
+use App\Services\InventoryScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class StockReceiptController extends Controller
 {
     // Show receiving form
-    public function create()
+    public function create(InventoryScopeService $inventoryScope)
     {
-        $products = Product::all();
+        $productsQuery = Product::query();
+
+        $inventoryScope->applyToProducts($productsQuery);
+
+        $products = $productsQuery->orderBy('model_name')->get();
+
         $warehouses = Warehouse::all();
 
         return view('stock_receipts.create', compact(
@@ -24,8 +31,10 @@ class StockReceiptController extends Controller
     }
 
     // Save received device and receipt history
-    public function store(Request $request)
-    {
+    public function store(
+        Request $request,
+        InventoryScopeService $inventoryScope
+    ) {
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
             'serial_number' => 'nullable|string|unique:devices,serial_number',
@@ -35,6 +44,17 @@ class StockReceiptController extends Controller
             'received_date' => 'required|date',
             'remarks' => 'nullable|string',
         ]);
+
+        // Ensure the selected product belongs to the current inventory selection.
+        $productQuery = Product::query();
+
+        $inventoryScope->applyToProducts($productQuery);
+
+        if (!$productQuery->whereKey($validated['product_id'])->exists()) {
+            throw ValidationException::withMessages([
+                'product_id' => 'The selected product is outside the current inventory selection.',
+            ]);
+        }
 
         if (
             empty($validated['serial_number']) &&
@@ -72,12 +92,16 @@ class StockReceiptController extends Controller
     }
 
     // Show receiving history
-    public function index()
+    public function index(InventoryScopeService $inventoryScope)
     {
-        $stockReceipts = StockReceipt::with([
+        $receiptQuery = StockReceipt::with([
             'device.product',
             'warehouse'
-        ])->latest()->get();
+        ]);
+
+        $inventoryScope->applyToDeviceActivity($receiptQuery);
+
+        $stockReceipts = $receiptQuery->latest()->get();
 
         return view('stock_receipts.index', compact('stockReceipts'));
     }

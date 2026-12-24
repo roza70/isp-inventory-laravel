@@ -11,6 +11,7 @@ class Device extends Model
 {
     protected $fillable = [
         'product_id',
+        'device_batch_id',
         'serial_number',
         'mac_address',
         'condition',
@@ -23,6 +24,11 @@ class Device extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function deviceBatch(): BelongsTo
+    {
+        return $this->belongsTo(DeviceBatch::class);
     }
 
     public function getImageUrlAttribute(): string

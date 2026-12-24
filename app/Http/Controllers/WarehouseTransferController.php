@@ -5,30 +5,38 @@ namespace App\Http\Controllers;
 use App\Models\Device;
 use App\Models\Warehouse;
 use App\Models\WarehouseTransfer;
+use App\Services\InventoryScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class WarehouseTransferController extends Controller
 {
-    public function index()
+    public function index(InventoryScopeService $inventoryScope)
     {
-        $transfers = WarehouseTransfer::with([
+        $query = WarehouseTransfer::with([
             'device.product',
             'fromWarehouse',
             'toWarehouse',
             'approver',
-        ])->latest()->get();
+        ]);
+
+        $inventoryScope->applyToDeviceActivity($query);
+
+        $transfers = $query->latest()->get();
 
         return view('warehouse_transfers.index', compact('transfers'));
     }
 
-    public function create()
+    public function create(InventoryScopeService $inventoryScope)
     {
-        $devices = Device::with('product')
+        $query = Device::with('product')
             ->where('status', 'in_stock')
-            ->whereNotNull('current_warehouse_id')
-            ->get();
+            ->whereNotNull('current_warehouse_id');
+
+        $inventoryScope->applyToDevices($query);
+
+        $devices = $query->get();
 
         $warehouses = Warehouse::all();
 
@@ -38,8 +46,10 @@ class WarehouseTransferController extends Controller
         ));
     }
 
-    public function store(Request $request)
-    {
+    public function store(
+        Request $request,
+        InventoryScopeService $inventoryScope
+    ) {
         $validated = $request->validate([
             'device_id' => [
                 'required',
@@ -50,11 +60,22 @@ class WarehouseTransferController extends Controller
             'remarks' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated, $inventoryScope) {
 
-            $device = Device::where('id', $validated['device_id'])
+            $query = Device::where('id', $validated['device_id'])
+                ->where('status', 'in_stock');
+
+            $inventoryScope->applyToDevices($query);
+
+            $device = $query
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
+
+            if (!$device) {
+                throw ValidationException::withMessages([
+                    'device_id' => 'The selected device is not available in the current inventory selection.',
+                ]);
+            }
 
             if ($device->status !== 'in_stock') {
                 throw ValidationException::withMessages([

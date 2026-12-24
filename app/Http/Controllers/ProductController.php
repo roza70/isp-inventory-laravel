@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Services\ImageStorageService;
+use App\Services\InventoryScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -11,11 +12,14 @@ class ProductController extends Controller
 {
     /**
      * Display products with live-search support,
-     * brand filter, type filter and pagination.
+     * shared inventory scope, local filters and pagination.
      */
-    public function index(Request $request)
-    {
-        $query = Product::query();
+    public function index(
+        Request $request,
+        InventoryScopeService $inventoryScope
+    ) {
+        // Apply shared Brand, Product and Device Type scope.
+        $query = $inventoryScope->applyToProducts(Product::query());
 
         // Multi-word search:
         // Every word must match brand, model name or device type.
@@ -36,12 +40,12 @@ class ProductController extends Controller
             }
         }
 
-        // Filter by brand
+        // Existing local brand filter.
         if ($request->filled('brand')) {
             $query->where('brand', $request->input('brand'));
         }
 
-        // Filter by device type
+        // Existing local device type filter.
         if ($request->filled('type')) {
             $query->where('type', $request->input('type'));
         }
@@ -52,6 +56,7 @@ class ProductController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // Keep existing local filter options.
         $brands = Product::query()
             ->whereNotNull('brand')
             ->distinct()

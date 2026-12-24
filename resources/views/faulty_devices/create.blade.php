@@ -1,86 +1,140 @@
-@extends('layouts.app')
-@section('content')
-<div class="isp-devices-page">
-    <div class="mb-4">
-        <h2 class="fw-bold mb-1">Register Faulty Device</h2>
-        <p class="text-muted mb-0">Record a device that requires inspection or repair.</p>
-    </div>
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">
-                <i class="bi bi-tools text-primary me-2"></i>
-                Fault Information
-            </h5>
+<x-app-layout>
+    <x-slot name="header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2 class="fw-semibold fs-4 mb-0">
+                Register Faulty Device
+            </h2>
         </div>
-        <div class="card-body p-4">
-            @if ($errors->any())
-                <div class="alert alert-danger">
-                    <strong>Please correct the following errors:</strong>
-                    <ul class="mb-0 mt-2">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-            <form action="{{ route('faulty-devices.store') }}" method="POST">
-                @csrf
-                <div class="mb-3">
-                    <label for="device_id" class="form-label fw-semibold">Select Device <span class="text-danger">*</span></label>
-                    <select name="device_id" id="device_id"
-                        class="form-select @error('device_id') is-invalid @enderror" required>
-                        <option value="">Select an in-stock device</option>
-                        @foreach ($devices as $device)
-                            <option value="{{ $device->id }}"
+    </x-slot>
+
+    <div class="container py-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Faulty Device Information</h5>
+            </div>
+
+            <div class="card-body">
+                <form
+                    action="{{ route('faulty-devices.store') }}"
+                    method="POST"
+                    enctype="multipart/form-data">
+                    @csrf
+
+                    <div class="mb-3">
+                        <label for="device_id" class="form-label">
+                            Select Device <span class="text-danger">*</span>
+                        </label>
+
+                        <select
+                            name="device_id"
+                            id="device_id"
+                            class="form-select @error('device_id') is-invalid @enderror"
+                            required>
+                            <option value="">Select a device</option>
+
+                            @foreach ($devices as $device)
+                            <option
+                                value="{{ $device->id }}"
                                 {{ old('device_id') == $device->id ? 'selected' : '' }}>
-                                {{ $device->product->model_name }}
-                                | SN: {{ $device->serial_number ?? 'N/A' }}
-                                | MAC: {{ $device->mac_address ?? 'N/A' }}
+                                {{ $device->product->name ?? 'Unknown Product' }}
+                                -
+                                {{ $device->serial_number ?? $device->mac_address ?? 'No Identifier' }}
                             </option>
-                        @endforeach
-                    </select>
-                    @error('device_id')
+                            @endforeach
+                        </select>
+
+                        @error('device_id')
                         <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-                <div class="mb-3">
-                    <label for="fault_date" class="form-label fw-semibold">Fault Date <span class="text-danger">*</span></label>
-                    <input type="date" name="fault_date" id="fault_date"
-                        class="form-control @error('fault_date') is-invalid @enderror"
-                        value="{{ old('fault_date') }}" required>
-                    @error('fault_date')
+                        @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="fault_date" class="form-label">
+                            Fault Date <span class="text-danger">*</span>
+                        </label>
+
+                        <input
+                            type="date"
+                            name="fault_date"
+                            id="fault_date"
+                            class="form-control @error('fault_date') is-invalid @enderror"
+                            value="{{ old('fault_date', date('Y-m-d')) }}"
+                            required>
+
+                        @error('fault_date')
                         <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-                <div class="mb-3">
-                    <label for="fault_description" class="form-label fw-semibold">Fault Description <span class="text-danger">*</span></label>
-                    <textarea name="fault_description" id="fault_description"
-                        class="form-control @error('fault_description') is-invalid @enderror"
-                        rows="4" required>{{ old('fault_description') }}</textarea>
-                    @error('fault_description')
+                        @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="fault_description" class="form-label">
+                            Fault Description <span class="text-danger">*</span>
+                        </label>
+
+                        <textarea
+                            name="fault_description"
+                            id="fault_description"
+                            rows="4"
+                            class="form-control @error('fault_description') is-invalid @enderror"
+                            placeholder="Describe the device fault..."
+                            required>{{ old('fault_description') }}</textarea>
+
+                        @error('fault_description')
                         <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-                <div class="mb-4">
-                    <label for="remarks" class="form-label fw-semibold">Remarks</label>
-                    <textarea name="remarks" id="remarks"
-                        class="form-control @error('remarks') is-invalid @enderror"
-                        rows="3">{{ old('remarks') }}</textarea>
-                    @error('remarks')
+                        @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="remarks" class="form-label">
+                            Remarks
+                        </label>
+
+                        <textarea
+                            name="remarks"
+                            id="remarks"
+                            rows="3"
+                            class="form-control @error('remarks') is-invalid @enderror"
+                            placeholder="Additional remarks (optional)">{{ old('remarks') }}</textarea>
+
+                        @error('remarks')
                         <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-                <div class="d-flex flex-wrap justify-content-end gap-2">
-                    <a href="{{ route('faulty-devices.index') }}" class="btn btn-light border">
-                        Cancel
-                    </a>
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-check-circle me-1"></i>
-                        Register Faulty Device
-                    </button>
-                </div>
-            </form>
+                        @enderror
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="image" class="form-label">
+                            Faulty Device Photo (Optional)
+                        </label>
+
+                        <input
+                            type="file"
+                            name="image"
+                            id="image"
+                            class="form-control @error('image') is-invalid @enderror"
+                            accept=".jpg,.jpeg,.png,.webp">
+
+                        <small class="text-muted">
+                            Supported formats: JPG, JPEG, PNG, WEBP. Maximum size: 5 MB.
+                        </small>
+
+                        @error('image')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a
+                            href="{{ route('faulty-devices.index') }}"
+                            class="btn btn-secondary">
+                            Cancel
+                        </a>
+
+                        <button type="submit" class="btn btn-primary">
+                            Register Faulty Device
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
-</div>
-@endsection
+</x-app-layout>
